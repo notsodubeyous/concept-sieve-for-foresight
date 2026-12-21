@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data and logs (large or machine-specific)
+data/
+logs/
+
+# local model copies (tools/convert_scibert.py)
+models/

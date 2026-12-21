@@ -1,0 +1,36 @@
+# OpenAlex topic ids used to select works, one per line.
+# Text after "#" is ignored, so a topic name can follow the id.
+# Example:
+# T11701  # Space Satellite Systems and Control
+
+# Space sector
+T11082  # Spacecraft Dynamics and Control
+T12042  # Satellite Communication Systems
+T12449  # Spacecraft Design and Technology
+T12717  # Space exploration and regulation
+T12513  # Rocket and propulsion systems research
+T11701  # Space Satellite Systems and Control
+T12005  # Spaceflight effects on biology
+T14214  # Space Exploration and Technology
+T13436  # Space Technology and Applications
+
+# Solar System, Sun and ionosphere
+T10406  # Planetary Science and Exploration
+T10325  # Astro and Planetary Science
+T10251  # Solar and Space Plasma Dynamics
+T10159  # Ionosphere and magnetosphere dynamics
+
+# Satellite navigation
+T10655  # GNSS positioning and interference
+
+# Astronomy
+T10039  # Stellar, planetary, and galactic studies
+T10026  # Galaxies: Formation, Evolution, Phenomena
+T10477  # Astrophysics and Star Formation Studies
+T10744  # Astrophysical Phenomena and Observations
+T10463  # Pulsars and Gravitational Waves Research
+T11323  # Gamma-ray bursts and supernovae
+T12917  # Astronomy and Astrophysical Research
+T12450  # Radio Astronomy Observations and Technology
+T12788  # Space Science and Extraterrestrial Life
+T14163  # Astronomical Observation, Astrometry and Optical Position Sensing
