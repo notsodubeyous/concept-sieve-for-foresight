@@ -3,7 +3,7 @@
 
 project:
   seed: 42
-  sample_size: 5000          # number of works for a trial run; null = full corpus
+  sample_size: 5000          # number of works per window for a trial run; null = full corpus
 
 paths:
   raw: data/raw
@@ -43,12 +43,14 @@ openalex:
     - topics
     - referenced_works
 
-years:
-  start: 2015
-  end: 2025
+# Two groups of papers. Every method reads the early window only. The late window is
+# only counted (stage 05), to see which phrases became common. 2016-2019 is not used.
+windows:
+  early: {start: 2010, end: 2015}
+  late: {start: 2020, end: 2025}
 
 periods:
-  length_years: 3            # 2015-2017, 2018-2020, 2021-2023, 2024-2025
+  length_years: 3            # early: 2010-2012, 2013-2015; late: 2020-2022, 2023-2025
 
 document_types:              # stage 02: OpenAlex work types (field "type") kept in the corpus
   allowed: [article, review, conference-paper, preprint]   # OPEN; OpenAlex names proceedings papers "conference-paper"
@@ -99,8 +101,9 @@ rake:                         # B1
   aggregation: max            # OPEN
 
 bertopic:                     # B2 and B3 (stage 07); every setting here is shared except the HDBSCAN blocks
-  embedding_model: allenai/specter2_base   # not BERTopic's default language model
-  embedding_input: text       # OPEN: text = same text as other methods; title_sep_abstract = SPECTER2's usual input
+  embedding_model: gebhart/scitbert-2015-ci   # trained only on text dated up to 2015 (Gebhart and Funk, 2026)
+  embedding_input: text       # text = title + ". " + abstract, the same text as other methods
+  max_seq_length: 512         # tokens per paper; longer texts are cut (the limit used in Gebhart and Funk, 2026)
   device: cpu
   batch_size: 32
   umap:
@@ -109,7 +112,7 @@ bertopic:                     # B2 and B3 (stage 07); every setting here is shar
     min_dist: 0.0
     metric: cosine
   vectorizer:                 # our word-run n-grams (src/text.py word_run_ngrams), not BERTopic's default counter
-    ngram_range: [1, 3]
+    ngram_range: [1, 4]       # same upper limit as rake.max_words and checklist.max_words
     stop_words: sklearn_english
     min_df: 1                 # BERTopic counts this per topic, not per document; above 1 drops phrases found in one topic only
   top_n_words: 10             # candidates = the top 10 words of each topic (topic -1 excluded)
@@ -158,6 +161,25 @@ frequency:                    # stage 10
 compare:                      # stage 11
   list_sizes: [100, 500, 1000, 5000]   # OPEN
 
-own_method: {}                # E1 settings, NOT DECIDED
+own_method: {}                # E1 settings, NOT DECIDED; any model it uses must not have seen text after 2015
 
-evaluate: {}                  # stage 12 settings, NOT DECIDED
+checklist:                    # stage 05: phrases that are rare in the early window and common in the late one
+  min_words: 2
+  max_words: 4
+  early_abstracts: [1, 5]     # same as frequency.bands.rare
+  late_min_abstracts: 51      # more than 50 late abstracts, same as frequency.bands.common
+  late_min_options: [11, 21, 31, 51]   # the log also shows the checklist size for these cut-offs
+  min_growth: 1.0             # the phrase's share of all abstracts must grow by more than this factor
+  stopwords: [spacy_english, sklearn_english]   # RAKE's and BERTopic's lists together: no phrase may contain one
+  general_words_file: general_words.txt   # a phrase made only of these words is dropped
+  edge_words_file: edge_words.txt         # a phrase that starts or ends with one of these is dropped
+  fragment_min_share: 0.8     # drop a phrase if a longer checklist phrase covers this share of its late abstracts
+  min_phrases_warning: 30     # warn when fewer phrases than this are left
+
+evaluate:                     # stage 12
+  full_list_methods: [B2, B3]   # these lists are never cut; the others are cut to the size of each of them
+  extra_list_sizes: [1000, 5000, 10000, 50000]   # further sizes for the methods that can be cut (B1, E1)
+  early_groups:                 # results are also shown by the number of early abstracts
+    "1": [1, 1]
+    "2-5": [2, 5]
+  bootstrap_samples: 2000       # for the 95% intervals

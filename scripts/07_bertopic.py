@@ -1,9 +1,11 @@
 """Stage 07 (B2 and B3): BERTopic baselines.
 
-1. Embeds every document with the embedding model from config (default SPECTER2,
-   which is not BERTopic's default language model), in batches, and caches the
-   embeddings together with a record of the document ids (in order), the model
-   name and bertopic.embedding_input. The cache is reused only when all three
+1. Embeds every document with the embedding model from config (SciTBERT-2015-CI,
+   trained only on text dated up to 2015, so it has not seen the late window), in
+   batches, and caches the embeddings together with a record of the document ids (in
+   order), the model name, bertopic.embedding_input and bertopic.max_seq_length. The
+   model has no sentence-transformers settings of its own, so that library averages all
+   token vectors, as Gebhart and Funk (2026) do. The cache is reused only when all four
    match; otherwise the embeddings are computed again. --force reruns the topic
    models but keeps valid embeddings; --force-embeddings also recomputes them.
 2. B2: one BERTopic model (UMAP, HDBSCAN with bertopic.b2.hdbscan, c-TF-IDF) on all
@@ -18,7 +20,7 @@
    empty list and a warning is logged.
 
 All other settings are the same for B2 and B3. Topic words are word n-grams
-(bertopic.vectorizer.ngram_range, 1-3 words) built only from runs of words with no
+(bertopic.vectorizer.ngram_range, 1-4 words, the same limit as RAKE) built only from runs of words with no
 stopword and no punctuation inside (src/text.py word_run_ngrams), not BERTopic's
 default word counter, so every topic word appears word for word in the text.
 BERTopic sees each document as a token stream with a boundary marker at
@@ -35,8 +37,16 @@ Output: data/interim/embeddings_<run>.npy (+ embeddings_<run>.json: doc ids, mod
         data/interim/candidates_raw_B2_<run>.parquet        phrase, score
         data/interim/candidates_raw_B3_<run>.parquet        phrase, score
 
+To spread the work over several runs (less strain on a laptop), run the parts
+one at a time; each run starts fresh and frees its memory when it ends:
+    python scripts/07_bertopic.py --step embeddings   # the heaviest part
+    python scripts/07_bertopic.py --step b2           # reads the cached embeddings
+    python scripts/07_bertopic.py --step b3           # reads the embeddings and B2's saved topics
+Without --step, all three run in one go.
+
 Usage:
-    python scripts/07_bertopic.py [--force] [--force-embeddings] [--config path/to/config.yaml]
+    python scripts/07_bertopic.py [--step all|embeddings|b2|b3] [--force] [--force-embeddings]
+                                  [--config path/to/config.yaml]
 """
 
 import argparse
@@ -76,23 +86,23 @@ def set_seeds(seed):
 def embedding_record(doc_ids, settings):
     """What the cached embeddings belong to."""
     return {"doc_ids": list(doc_ids), "model": settings["embedding_model"],
-            "embedding_input": settings["embedding_input"]}
+            "embedding_input": settings["embedding_input"], "max_seq_length": settings.get("max_seq_length")}
 
 
 def cache_is_valid(embeddings_path, record_path, doc_ids, settings):
     """True when cached embeddings exist for exactly these document ids (same order),
-    the same model and the same embedding_input. Returns (valid, reason)."""
+    the same model, embedding_input and max_seq_length. Returns (valid, reason)."""
     if not embeddings_path.exists() or not record_path.exists():
         return False, "no cached embeddings with a record of their ids and model"
     with open(record_path, encoding="utf-8") as f:
         saved = json.load(f)
     wanted = embedding_record(doc_ids, settings)
-    for field in ("model", "embedding_input", "doc_ids"):
+    for field in ("model", "embedding_input", "max_seq_length", "doc_ids"):
         if saved.get(field) != wanted[field]:
             return False, f"cached embeddings were made with a different {field}"
     if len(np.load(embeddings_path, mmap_mode="r")) != len(doc_ids):
         return False, "cached embeddings have a different number of rows"
-    return True, "ids, model and embedding_input match"
+    return True, "ids, model and settings match"
 
 
 def embedding_inputs(works, settings, model):
@@ -118,6 +128,9 @@ def get_embeddings(works, settings, embeddings_path, record_path, force_embeddin
 
     from sentence_transformers import SentenceTransformer
     model = SentenceTransformer(settings["embedding_model"], device=settings["device"])
+    if settings.get("max_seq_length"):
+        model.max_seq_length = settings["max_seq_length"]
+    logger.info("Embedding model: %s", model)
     texts = embedding_inputs(works, settings, model)
     embeddings = model.encode(texts, batch_size=settings["batch_size"], show_progress_bar=True,
                               convert_to_numpy=True)
@@ -200,8 +213,43 @@ def empty_outputs():
             pd.DataFrame({"phrase": pd.Series(dtype=str), "score": pd.Series(dtype=float)}))
 
 
+def load_valid_embeddings(works, settings, embeddings_path, record_path):
+    """The cached embeddings, which a separate step needs; stops if they are missing or do not match."""
+    valid, reason = cache_is_valid(embeddings_path, record_path, works["doc_id"].tolist(), settings)
+    if not valid:
+        raise SystemExit(f"No valid embeddings ({reason}). Run first: python scripts/07_bertopic.py --step embeddings")
+    return np.load(embeddings_path)
+
+
+def write_outputs(method, results, paths, logger):
+    doc_topics, topic_words, candidates = results
+    write_parquet(doc_topics, paths["doc_topics"])
+    write_parquet(topic_words, paths["topic_words"])
+    write_parquet(candidates, paths["candidates"])
+    logger.info("Rows out: %s has %d phrases, written to %s", method, len(candidates), paths["candidates"])
+
+
+def run_b3(doc_topics_b2, embeddings, token_streams, settings, seed, logger):
+    """B3 on B2's outlier papers (an empty list with a warning when there are too few)."""
+    positions, outlier_ids, outlier_embeddings = outlier_subset(doc_topics_b2, embeddings)
+    min_papers = settings["b3"]["min_papers"]
+    if len(outlier_ids) < min_papers:
+        logger.warning("B3: only %d outlier papers from B2 (bertopic.b3.min_papers is %d); writing an empty B3 list",
+                       len(outlier_ids), min_papers)
+        return empty_outputs()
+    return fit_topics("B3", outlier_ids, [token_streams[i] for i in positions], outlier_embeddings,
+                      settings, settings["b3"]["hdbscan"], seed, logger)
+
+
+STEPS = ("all", "embeddings", "b2", "b3")
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--step", choices=STEPS, default="all",
+                        help="Run one part only, to spread the work over several runs: embeddings, b2 "
+                             "(needs the embeddings) or b3 (needs the embeddings and B2's saved topics). "
+                             "Default: all three in one run.")
     parser.add_argument("--force", action="store_true",
                         help="Rerun the topic models even if the outputs exist (valid cached embeddings are kept).")
     parser.add_argument("--force-embeddings", action="store_true",
@@ -215,7 +263,7 @@ def main():
     config = load_config(args.config)
     logger = setup_logging(STAGE, repo_path(config["paths"]["logs"]))
     start_time = time.time()
-    logger.info("Starting %s (B2, B3)", STAGE)
+    logger.info("Starting %s (step: %s)", STAGE, args.step)
 
     outputs = {method: {"candidates": candidates_file(config, method, "raw"),
                         "doc_topics": data_file(config, "interim", f"bertopic_doc_topics_{method}"),
@@ -223,10 +271,11 @@ def main():
                for method in ("B2", "B3")}
     embeddings_path = data_file(config, "interim", "embeddings", "npy")
     record_path = data_file(config, "interim", "embeddings", "json")
-    if all(path.exists() for files in outputs.values() for path in files.values()) \
-            and not (args.force or args.force_embeddings):
+    force = args.force or args.force_embeddings
+    wanted = {"all": ("B2", "B3"), "b2": ("B2",), "b3": ("B3",), "embeddings": ()}[args.step]
+    if wanted and all(path.exists() for method in wanted for path in outputs[method].values()) and not force:
         logger.info("Outputs exist, skipping (use --force to rerun): %s",
-                    [str(files["candidates"]) for files in outputs.values()])
+                    [str(outputs[method]["candidates"]) for method in wanted])
         return
 
     settings = config["bertopic"]
@@ -235,29 +284,31 @@ def main():
 
     works = read_parquet(data_file(config, "interim", "works"), columns=["doc_id", "title", "abstract", "text"])
     logger.info("Rows in: %d documents", len(works))
-    embeddings = get_embeddings(works, settings, embeddings_path, record_path, args.force_embeddings, logger)
+    if args.step in ("all", "embeddings"):
+        embeddings = get_embeddings(works, settings, embeddings_path, record_path, args.force_embeddings, logger)
+    else:
+        embeddings = load_valid_embeddings(works, settings, embeddings_path, record_path)
+        logger.info("Loaded cached embeddings: %s", embeddings_path)
+    if args.step == "embeddings":
+        logger.info("Finished %s (embeddings only) in %.1f seconds", STAGE, time.time() - start_time)
+        return
     token_streams = [" ".join(vectorizer_tokens(text)) for text in works["text"]]
 
-    # B2: all papers
-    results = {"B2": fit_topics("B2", works["doc_id"], token_streams, embeddings, settings,
-                                settings["b2"]["hdbscan"], seed, logger)}
-
-    # B3: a new model on B2's outlier papers only
-    positions, outlier_ids, outlier_embeddings = outlier_subset(results["B2"][0], embeddings)
-    min_papers = settings["b3"]["min_papers"]
-    if len(outlier_ids) < min_papers:
-        logger.warning("B3: only %d outlier papers from B2 (bertopic.b3.min_papers is %d); writing an empty B3 list",
-                       len(outlier_ids), min_papers)
-        results["B3"] = empty_outputs()
-    else:
-        results["B3"] = fit_topics("B3", outlier_ids, [token_streams[i] for i in positions], outlier_embeddings,
-                                   settings, settings["b3"]["hdbscan"], seed, logger)
-
-    for method, (doc_topics, topic_words, candidates) in results.items():
-        write_parquet(doc_topics, outputs[method]["doc_topics"])
-        write_parquet(topic_words, outputs[method]["topic_words"])
-        write_parquet(candidates, outputs[method]["candidates"])
-        logger.info("Rows out: %s has %d phrases, written to %s", method, len(candidates), outputs[method]["candidates"])
+    if args.step in ("all", "b2"):
+        b2 = fit_topics("B2", works["doc_id"], token_streams, embeddings, settings,
+                        settings["b2"]["hdbscan"], seed, logger)
+        write_outputs("B2", b2, outputs["B2"], logger)
+        doc_topics_b2 = b2[0]
+    if args.step in ("all", "b3"):
+        if args.step == "b3":
+            if not outputs["B2"]["doc_topics"].exists():
+                raise SystemExit("B2's topics are missing. Run first: python scripts/07_bertopic.py --step b2")
+            doc_topics_b2 = read_parquet(outputs["B2"]["doc_topics"])
+            if doc_topics_b2["doc_id"].tolist() != works["doc_id"].tolist():
+                raise SystemExit("B2's saved topics belong to other documents than the works table; "
+                                 "rerun: python scripts/07_bertopic.py --step b2 --force")
+        write_outputs("B3", run_b3(doc_topics_b2, embeddings, token_streams, settings, seed, logger),
+                      outputs["B3"], logger)
     logger.info("Finished %s in %.1f seconds", STAGE, time.time() - start_time)
 
 

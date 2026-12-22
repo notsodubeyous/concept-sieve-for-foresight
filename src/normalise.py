@@ -24,6 +24,7 @@ Rules:
 """
 
 import re
+import unicodedata
 from collections import Counter, defaultdict
 
 from src.config import data_file
@@ -334,6 +335,26 @@ def build_abbreviation_full_forms(definitions, resources, min_share, min_papers)
             # the most common spelling; ties go to the alphabetically first so the result is fixed
             full_forms[short_clean] = min(spellings[key].items(), key=lambda item: (-item[1], item[0]))[0]
     return full_forms
+
+
+# ---------------------------------------------------------------------------
+# Phrase filter
+# ---------------------------------------------------------------------------
+
+def has_symbol(raw_phrase, settings):
+    return any(char in settings["symbols"] or unicodedata.category(char) in settings["symbol_categories"]
+               for char in raw_phrase)
+
+
+def keep_phrase(raw_phrase, phrase, settings):
+    """The phrase filter (cleanup.phrase_filter), described in scripts/08_cleanup.py. Used for
+    every method's candidates and for the checklist of stage 05."""
+    words = phrase.split()
+    if not words or has_symbol(raw_phrase, settings):
+        return False
+    if not (any(char.isalpha() for char in words[0]) and any(char.isalpha() for char in words[-1])):
+        return False
+    return any(sum(char.isalpha() for char in word) >= settings["min_letters_in_one_word"] for word in words)
 
 
 # ---------------------------------------------------------------------------

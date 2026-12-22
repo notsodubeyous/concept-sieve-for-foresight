@@ -1,0 +1,271 @@
+method,phrase,rank,score
+B1,observer based formation tracking NC,1,27.571428571428577
+B1,low mass x ray binary system,2,25.0
+B1,federal scientific vegetable center,3,24.966666666666665
+B1,NASA astronaut kjell lindgren,4,24.0
+B1,fixed time sliding mode surface,5,22.833333333333332
+B1,pose estimation algorithm based,6,22.666666666666668
+B1,broad h α emitter,7,22.583333333333332
+B1,inner stellar density profile,8,22.333333333333332
+B1,lensed dusty star forming galaxy,9,22.333333333333332
+B1,endothelial nitric oxide synthase,10,22.0
+B1,root mean square error,11,22.0
+B1,considering constrained space ground telemetry,12,22.0
+B1,ExoMars trace gas orbiter,13,22.0
+B1,system weighted sum energy consumption,14,22.0
+B1,inner stellar mass distribution,15,21.833333333333332
+B1,block 1b cargo vehicle,16,21.75
+B1,random walk process noise,17,21.35
+B1,high positive wave number,18,21.233333333333334
+B1,ekaterinburg decameter coherent radar,19,21.166666666666668
+B1,compact white dwarf binary,20,21.03333333333333
+B1,multi frequency radio frequency interference,21,21.000000000000004
+B1,mars 2020 perseverance rover,22,21.0
+B1,undergraduate space weather constellation,23,20.833333333333336
+B1,stellar evolution code CESAM2k,24,20.833333333333332
+B1,intense solar energetic particle,25,20.75
+B1,selected 23 research proposal,26,20.666666666666668
+B1,chemical upper stage separate,27,20.666666666666668
+B1,international ocean discovery program,28,20.666666666666664
+B1,broadband GEO satellite system,29,20.666666666666664
+B1,future space transportation program,30,20.633333333333333
+B1,JWST continuous viewing zone,31,20.5
+B1,hong kong COR network,32,20.5
+B1,effective photon collection area,33,20.5
+B1,black hole neutron star merger,34,20.333333333333336
+B1,binary black hole orbiting,35,20.333333333333336
+B1,CO 2 cold trapping effect,36,20.25
+B1,NIRSpec little red dot,37,20.166666666666668
+B1,terminal sliding mode control,38,20.09444444444444
+B1,variable c iv system,39,20.077380952380953
+B1,northern hemisphere transient eddy,40,20.0
+B1,asteroid redirect mission proceed,41,20.0
+B1,broadcast earth orientation parameter,42,20.0
+B1,r coronae borealis star,43,20.0
+B1,robust model predictive control,44,20.0
+B1,ensemble machine learning algorithm,45,20.0
+B1,ursa major moving group,47,20.0
+B1,constant star formation efficiency,48,20.0
+B1,alphasat aldo paraboni experiment,49,19.916666666666668
+B1,open modular system architecture,50,19.9
+B1,coalescing binary neutron star,51,19.833333333333332
+B1,chandra x ray temperature map,52,19.833333333333332
+B1,deployable radio frequency interference,53,19.666666666666668
+B1,wide field infrared survey explorer,54,19.666666666666668
+B1,resolved stellar population imaged,55,19.666666666666664
+B1,took 6EQUJ5 intensity profile,56,19.666666666666664
+B1,tidally driven tectonic activity,57,19.590476190476192
+B1,longer intrinsic variability time scale,58,19.566666666666666
+B1,statistical CSI based beamspace transmission,59,19.53333333333333
+B1,magellanic cloud cluster,60,19.5
+B1,s JPSS 1 satellite arrive,61,19.5
+B1,type 2 seyfert galaxy,62,19.5
+B1,particularly low mass ratio,63,19.5
+B1,solar wind speed driving,64,19.484848484848484
+B1,hybrid rocket engine design,65,19.460317460317462
+B1,additional hot electron modulation,66,19.333333333333336
+B1,space telescope assembly scheme,67,19.333333333333332
+B1,multi type spacecraft operational task,68,19.333333333333332
+B1,keeping steady data rate,69,19.333333333333332
+B1,BeiDou satellite receiver based,70,19.333333333333332
+B1,measuring stellar surface density,71,19.285714285714285
+B1,high precision orbit determination,72,19.27777777777778
+B1,adjust loop filter coefficient,73,19.25
+B1,solar magnetic polarity reversal,74,19.25
+B1,mobile lid tectonic activity,75,19.19047619047619
+B1,gravity wave drag parameterization,76,19.133333333333333
+B1,specific star formation rate,77,19.083333333333336
+B1,trans equatorial neutral wind near,78,19.083333333333332
+B1,collaborative computing offloading strategy,79,19.033333333333335
+B1,CCSD compliant RF link,80,19.0
+B1,expected mean square error,81,19.0
+B1,miniaturized circularly polarized antenna,82,19.0
+B1,distributed inter layer topology optimization,83,19.0
+B1,oxygen green line aurora,84,19.0
+B1,electric field point inward,85,19.0
+B1,potentially allowing habitable condition,86,19.0
+B1,inland water body mapping,87,19.0
+B1,coordinated velocity shift signature,88,19.0
+B1,explicitly incorporate observational error,89,19.0
+B1,stellar magnetic field strength,90,19.0
+B1,producing actionable sustainability intelligence,91,19.0
+B1,accreting millisecond x ray pulsar,92,18.93333333333333
+B1,lithium battery cell imbalance,93,18.926470588235293
+B1,certain general circulation model,94,18.916666666666664
+B1,open modular avionics architecture,95,18.9
+B1,angle only initial orbit determination,96,18.9
+B1,testable hybrid rocket engine,97,18.88888888888889
+B1,single stage hybrid rocket engine,98,18.88888888888889
+B1,multiple near earth asteroid rendezvous mission,99,18.866666666666664
+B1,dust mass surface density,100,18.845238095238095
+B2,minor,1,0.22562527297352084
+B2,minor planet,2,0.18234520046652047
+B2,announcement,4,0.10296229930592506
+B2,occasional editorial announcement,5,0.10296229930592506
+B2,routine data,6,0.10296229930592506
+B2,planet electronic circular,7,0.10296229930592506
+B2,unusual minor,8,0.10296229930592506
+B2,planet electronic,9,0.10296229930592506
+B2,national aeronautics and space administration,10,0.09181013754028693
+B2,control,11,0.0762379778099368
+B2,space,12,0.07348204478665506
+B2,thruster,13,0.06204717557704552
+B2,body,15,0.058929851038207436
+B2,dust,16,0.05870425010003972
+B2,security,19,0.05546807934992493
+B2,reconnection,20,0.05502129328194008
+B2,controller,21,0.05408991046968431
+B2,tether,22,0.05160402108437386
+B2,estimation,23,0.04929201678237656
+B2,communication,25,0.04905115730354949
+B2,adaptive,26,0.04771164941146385
+B2,rocket,27,0.04606452970711136
+B2,solar wind,28,0.04525877184517958
+B2,pose,29,0.0450329319076074
+B2,wave,30,0.04475122097441671
+B2,problem,31,0.0441855929144052
+B2,spicule,33,0.043106795159434025
+B2,motion,34,0.04243631172012949
+B2,cosmic,35,0.042024544960482545
+B2,sliding,37,0.0417737209900101
+B2,wind,39,0.04113307244518361
+B2,spacecraft,40,0.04103315858772483
+B2,plasma,41,0.04092585412685109
+B2,combustion,43,0.03816650051515752
+B2,target,44,0.03693007819114105
+B2,sliding mode,45,0.03626655068822927
+B2,chromosphere,46,0.035977952308411644
+B2,resonance,47,0.03580017142190873
+B2,secure,48,0.03546556318771501
+B2,magnetosphere,49,0.035162663374649406
+B2,unmanned aerial vehicle,50,0.03463797941073782
+B2,chromospheric,51,0.034014049795674434
+B2,flare,52,0.03396691138105155
+B2,body problem,53,0.03369541653869324
+B2,mars,56,0.03311141401721165
+B2,microgravity,57,0.03263233224701776
+B2,periodic,58,0.03257906216864541
+B2,coronal mass ejection,59,0.032463120184129376
+B2,MMET,60,0.031810027146444105
+B2,thrust,61,0.0318010047783884
+B2,tracking,62,0.03167713341322947
+B2,guidance,63,0.0314761174743933
+B2,proposed,64,0.03145872600595819
+B2,whistler,65,0.031230918199983856
+B2,antenna,66,0.030773885262421304
+B2,non terrestrial network,67,0.030727213942171105
+B2,cosmic ray,68,0.03053649176130892
+B2,propellant,69,0.03049686534187446
+B2,electrospray,70,0.03012718707289289
+B2,time,71,0.03003097432371645
+B2,heating,73,0.029902794266836938
+B2,scheme,75,0.02930514434528626
+B2,dust lifting,76,0.02899161156233744
+B2,lifting,77,0.02877578623545643
+B2,system,78,0.028768322858302144
+B2,deorbit system,79,0.028684082608243837
+B2,field,80,0.02853350788866903
+B2,galactic cosmic,81,0.028430078357653144
+B2,propulsion,83,0.028379743296873188
+B2,engineering,84,0.028180050063951804
+B2,method,85,0.027999441324041936
+B2,flow,86,0.027977095147083533
+B2,optimal,87,0.02795711940055111
+B2,comet,88,0.027756165352335938
+B2,week,89,0.02752072571844487
+B2,program,90,0.027116269349270496
+B2,quantum,91,0.027050036202673787
+B2,WASP,92,0.02683495809123265
+B2,resonant,93,0.026691011635174226
+B2,ray,94,0.026370625790959792
+B2,atmosphere,95,0.026318865463850254
+B2,channel,96,0.02631159566285716
+B2,galactic cosmic ray,97,0.026130595781048406
+B2,encryption,98,0.026117929112482646
+B2,water,99,0.02609319878170384
+B3,power,2,0.102045048481982
+B3,life science,5,0.09534736101883444
+B3,science,6,0.0899504199784874
+B3,coronal loop,7,0.08282288549502086
+B3,radio,8,0.07742610771747946
+B3,topics,10,0.07259401804851728
+B3,loop,11,0.06995869471772488
+B3,astronomer,12,0.06888561295502249
+B3,astrophysics,13,0.0673480832051617
+B3,discovered,14,0.06347852460944306
+B3,SpaceWire,15,0.06129204341900489
+B3,transparency,16,0.061096670532360856
+B3,chang e,17,0.06031534873758524
+B3,chang,18,0.06031534873758524
+B3,plug,20,0.0601410732521555
+B3,scientist,21,0.059280871257036426
+B3,service,23,0.057461562800435365
+B3,pointing,24,0.05735113700897147
+B3,decadal survey,25,0.05649977614291254
+B3,NIAC,26,0.056273435538332514
+B3,play,27,0.055707826781827674
+B3,leak,28,0.05519320473351689
+B3,decadal,29,0.055188743446862296
+B3,heliophysics,30,0.05403286487904746
+B3,space object,31,0.0536681558578848
+B3,design,32,0.05365988485950595
+B3,PCU,33,0.053188601365312345
+B3,social,34,0.052664351932212354
+B3,coating,35,0.052094707067336696
+B3,thermal,36,0.050437719381067614
+B3,calculation,37,0.050413171805596194
+B3,orbiter,38,0.05028909963035957
+B3,object,39,0.049920254341594146
+B3,astronomy,40,0.049075027958141344
+B3,mission,41,0.04882215055989172
+B3,additional topics,42,0.04862199539062347
+B3,basic research,43,0.04862199539062347
+B3,main topics,44,0.04862199539062347
+B3,whitepaper,45,0.04862199539062347
+B3,manager,46,0.048579780561591505
+B3,ionospheric,48,0.04846945315676031
+B3,look,49,0.048463391151647106
+B3,space telescope,50,0.048463391151647106
+B3,probability,52,0.04795281263280976
+B3,universe,55,0.04718803875291955
+B3,docking,56,0.04708988823630031
+B3,aurora,57,0.046891794386330246
+B3,lunar,58,0.046702038491278575
+B3,chelyabinsk,59,0.04664176534536043
+B3,halo,62,0.04542296884135967
+B3,beam,63,0.04534621770624398
+B3,sun s magnetic,64,0.04521151570192195
+B3,coronal loop transparency,65,0.04521151570192195
+B3,loop transparency,66,0.04521151570192195
+B3,cylindrical thread,67,0.04521151570192195
+B3,copernicus,68,0.04504537380296726
+B3,hydrogen,69,0.045015071322846656
+B3,square kilometre array,70,0.04472381205474269
+B3,double asteroid redirection test,71,0.044707367149638064
+B3,outer space,73,0.04450110116844658
+B3,proton beam,74,0.04445525022097382
+B3,thermal control,75,0.04427966395587955
+B3,GOSAT,76,0.04427380579856041
+B3,largest,77,0.044254011002549574
+B3,ice,78,0.04413813127473135
+B3,precise orbit determination,79,0.0440270206859456
+B3,logging,80,0.04396554594341454
+B3,constellation,81,0.04379284626186506
+B3,activity,82,0.04309400213131238
+B3,protection,83,0.04304406222935668
+B3,digital twin,84,0.042887917681131794
+B3,accretion,85,0.04259903655767881
+B3,agriculture,86,0.04235126694960804
+B3,earth benefit,87,0.04200112793317687
+B3,moon orbiting,88,0.041953028083765415
+B3,twin,89,0.04189273741345691
+B3,training,90,0.04180967641970173
+B3,hawking,91,0.04177018594268661
+B3,space industry,92,0.041571608976494215
+B3,counterspace,93,0.04147013527844975
+B3,deorbit sail,95,0.0410041787022874
+B3,conditioning,96,0.04057764539313556
+B3,avionic,97,0.04055113460592483
+B3,emergency,98,0.04050246195876052
+B3,reshaping,99,0.04017308839744125
+B3,nanosatellite,100,0.04014682251470132

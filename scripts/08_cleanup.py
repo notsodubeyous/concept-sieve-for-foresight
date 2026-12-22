@@ -29,7 +29,6 @@ Usage:
 import argparse
 import sys
 import time
-import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -40,25 +39,10 @@ from src.config import (DEFAULT_CONFIG_PATH, candidates_file, data_file, load_co
                         selected_methods)
 from src.io import read_parquet, write_parquet
 from src.logging_setup import setup_logging
-from src.normalise import clean_phrase, load_resources, match_key
+from src.normalise import clean_phrase, keep_phrase, load_resources, match_key
 from src.text import rank_phrases
 
 STAGE = "08_cleanup"
-
-
-def has_symbol(raw_phrase, settings):
-    return any(char in settings["symbols"] or unicodedata.category(char) in settings["symbol_categories"]
-               for char in raw_phrase)
-
-
-def keep_phrase(raw_phrase, phrase, settings):
-    """The phrase filter (see the module docstring)."""
-    words = phrase.split()
-    if not words or has_symbol(raw_phrase, settings):
-        return False
-    if not (any(char.isalpha() for char in words[0]) and any(char.isalpha() for char in words[-1])):
-        return False
-    return any(sum(char.isalpha() for char in word) >= settings["min_letters_in_one_word"] for word in words)
 
 
 def clean_candidates(raw, resources, settings, seed):

@@ -13,7 +13,7 @@ Output: data/interim/sentences_<run>.parquet       doc_id, sentence_index, start
         data/interim/abbreviations_<run>.parquet   doc_id, short_form, long_form
 
 Usage:
-    python scripts/03_nlp.py [--force] [--config path/to/config.yaml]
+    python scripts/03_nlp.py [--window early|late] [--force] [--config path/to/config.yaml]
 """
 
 import argparse
@@ -47,6 +47,8 @@ ABBREVIATION_SCHEMA = pa.schema([
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--window", choices=["early", "late"], default="early",
+                        help="Which papers: early (read by every method) or late (only counted). Default: early.")
     parser.add_argument("--force", action="store_true", help="Run even if the outputs already exist.")
     parser.add_argument("--config", default=DEFAULT_CONFIG_PATH, help="Path to config.yaml.")
     return parser.parse_args()
@@ -54,10 +56,11 @@ def parse_args():
 
 def main():
     args = parse_args()
-    config = load_config(args.config)
+    config = load_config(args.config, args.window)
     logger = setup_logging(STAGE, repo_path(config["paths"]["logs"]))
     start_time = time.time()
-    logger.info("Starting %s", STAGE)
+    logger.info("Starting %s (window: %s, %s-%s)", STAGE, args.window,
+                config["years"]["start"], config["years"]["end"])
 
     input_path = data_file(config, "interim", "works")
     outputs = {

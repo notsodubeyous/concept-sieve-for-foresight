@@ -23,8 +23,8 @@
   or nothing when the title was left as it is. Stage 03 gives spaCy the
   text with this title; text itself is unchanged. Recasing reads the cleaned
   title and abstract (from text). The spelling counts come from
-  the full corpus once data/interim/works_full.parquet exists, otherwise from
-  this run, and are cached in data/interim/spellings_<run or full>.parquet
+  the full run of the same window once its works file exists, otherwise from
+  this run (never from the other window), and are cached in data/interim/spellings_<run or full>.parquet
 - drops works outside the years, works with no text, and duplicates
 - drops works that are not English (text.language_filter): the abstract (or the
   title, when there is no abstract) must be mostly Latin letters and contain enough
@@ -37,7 +37,7 @@ Output: data/interim/works_<run>.parquet
         data/interim/spellings_<run or full>.parquet (+ .json): cached spelling counts
 
 Usage:
-    python scripts/02_prepare.py [--force] [--config path/to/config.yaml]
+    python scripts/02_prepare.py [--window early|late] [--force] [--config path/to/config.yaml]
 """
 
 import argparse
@@ -192,11 +192,11 @@ def add_recased_titles(works, config, force, logger):
         count = styles.count(style)
         logger.info("Titles in %s: %d of %d titles (%.1f%%)", label, count, with_title, 100 * count / with_title)
 
-    full_works = repo_path(config["paths"]["interim"]) / "works_full.parquet"
+    full_works = repo_path(config["paths"]["interim"]) / f"works_{config['window']}_full.parquet"
     if is_sample_run(config) and full_works.exists():
         source = cleaned_title_and_abstract(read_parquet(full_works, columns=["doc_id", "title", "text",
                                                                                "abstract_start"]))
-        cache_path = repo_path(config["paths"]["interim"]) / "spellings_full.parquet"
+        cache_path = repo_path(config["paths"]["interim"]) / f"spellings_{config['window']}_full.parquet"
         logger.info("Spelling counts: from the full corpus (%s)", full_works)
     else:
         source = clean
@@ -218,6 +218,8 @@ def add_recased_titles(works, config, force, logger):
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--window", choices=["early", "late"], default="early",
+                        help="Which papers: early (read by every method) or late (only counted). Default: early.")
     parser.add_argument("--force", action="store_true", help="Run even if the output already exists.")
     parser.add_argument("--config", default=DEFAULT_CONFIG_PATH, help="Path to config.yaml.")
     return parser.parse_args()
@@ -225,10 +227,11 @@ def parse_args():
 
 def main():
     args = parse_args()
-    config = load_config(args.config)
+    config = load_config(args.config, args.window)
     logger = setup_logging(STAGE, repo_path(config["paths"]["logs"]))
     start_time = time.time()
-    logger.info("Starting %s", STAGE)
+    logger.info("Starting %s (window: %s, %s-%s)", STAGE, args.window,
+                config["years"]["start"], config["years"]["end"])
 
     input_path = data_file(config, "raw", "works_raw", "jsonl.gz")
     output_path = data_file(config, "interim", "works")
