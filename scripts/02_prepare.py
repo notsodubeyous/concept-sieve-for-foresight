@@ -20,7 +20,7 @@
   (whole words, case ignored, hyphens and spaces treated as equal)
 - recases titles written in ALL CAPS or Title Case (src/recase.py) when
   text.recase_titles.enabled is true: title_recased holds the recased title,
-  or nothing when the title was left as it is. Stages 03 and 04 give spaCy the
+  or nothing when the title was left as it is. Stage 03 gives spaCy the
   text with this title; text itself is unchanged. Recasing reads the cleaned
   title and abstract (from text). The spelling counts come from
   the full corpus once data/interim/works_full.parquet exists, otherwise from

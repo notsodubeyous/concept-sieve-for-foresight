@@ -71,7 +71,7 @@ text:
     min_english_word_share: 0.05     # OPEN: share of words from english_words (catches Spanish, German, French, ...);
                                      # on the 50-work sample English abstracts have at least 0.16, others 0
     english_words: [the, of, and, to, is, are, was, were, for, with, that, this, we, by, from, these, which,
-                    be, has, have, on, our]   # common English words that are not words in other European languages
+                    be, has, have, "on", our]   # common English words that are not words in other European languages
   recase_titles:             # ALL CAPS and Title Case titles are recased for spaCy only (src/recase.py)
     enabled: true
     stopwords: sklearn_english   # words not counted when deciding whether a title is in Title Case
@@ -79,53 +79,27 @@ text:
     title_case_min_share: 0.8    # OPEN: share of content words starting with a capital to count as Title Case
 
 methods:
-  all: [E1, E2, E3, B1, B2]
-  default: [E1, E2, B1, B2]  # E3 is added here once it exists
+  all: [B1, B2, B3, E1]      # B1 = RAKE, B2 = BERTopic, B3 = BERTopic on B2's outliers, E1 = own method
+  default: [B1, B2, B3]      # E1 is added here once it exists
 
-# Stage 03: sentence splitting and noun phrases (shared by E1, B2 and E3)
+# Stage 03: sentence splitting, word form counts and abbreviation definitions
 nlp:
   spacy_model: en_core_web_sm
   batch_size: 256
   docs_per_chunk: 5000       # documents processed before results are written to disk
-  noun_phrases:
-    modifier_pos: [ADJ, NOUN, PROPN, NUM]  # word types allowed before the head word; NUM only with a
-                                           # digit and a letter ("3D", "5G", "3U"), not "12", "two", "2020"
-    modifier_tags: [VBN, VBG]  # participles before the head word ("tethered satellite", "distributed sensing")
-    modifier_tags_dep: [amod]  # ... only with these dependency labels ("measured values", not "data obtained by")
-    head_pos: [NOUN, PROPN]   # word types allowed as the last word (NUM is never a head word)
-    max_words: 6
-    connector_words: []       # OPEN: e.g. [of, from, for] to allow "light pollution from satellite constellations"
 
 # Each method scores phrases per document; this turns per-document scores into one
 # score per phrase. OPEN for every method: max, mean or sum.
 
-rake:                         # E1
+rake:                         # B1
   stopwords: spacy_english     # OPEN: stopword list RAKE splits at (spacy_english or sklearn_english)
   min_words: 1
   max_words: 4                # longer word runs are dropped (not cut), but still count for the word scores;
                               # a hyphenated word counts as one word
-  grammar_patterns:           # OPEN: replace with the patterns of Ma, Mao and Li (2024)
-    - "<JJ.*|NN.*|VBG|VBN>*<NN.*>"   # placeholder: adjectives, nouns, -ing/-ed words, ending in a noun
-  grammar_max_words: 4
-  combine: union              # union = RAKE candidates plus grammar-pattern candidates;
-                              # intersect = only RAKE candidates that also match a pattern
   aggregation: max            # OPEN
 
-keybert:                      # E2
-  model: models/scibert_scivocab_uncased        # local safetensors copy made by tools/convert_scibert.py
-  model_source: allenai/scibert_scivocab_uncased # original on the Hub (old pickle format; used only by that tool)
-  device: cpu
-  top_n: 10                  # phrases kept per document; a reported setting (README "Settings to report")
-  ngram_range: [1, 3]         # word n-grams from runs with no stopword or punctuation inside
-  stop_words: sklearn_english # the list KeyBERT uses by default
-  use_mmr: false              # OPEN: maximal marginal relevance for more varied phrases
-  diversity: 0.5              # only used when use_mmr is true
-  docs_per_chunk: 1000        # documents passed to KeyBERT at once
-  batch_size: 32              # embedding batch size
-  aggregation: max            # OPEN
-
-bertopic:                     # B1 and B2
-  embedding_model: allenai/specter2_base
+bertopic:                     # B2 and B3 (stage 07); every setting here is shared except the HDBSCAN blocks
+  embedding_model: allenai/specter2_base   # not BERTopic's default language model
   embedding_input: text       # OPEN: text = same text as other methods; title_sep_abstract = SPECTER2's usual input
   device: cpu
   batch_size: 32
@@ -134,28 +108,33 @@ bertopic:                     # B1 and B2
     n_components: 5
     min_dist: 0.0
     metric: cosine
-  hdbscan:
-    min_cluster_size: 15
-    min_samples: null
-  vectorizer:                 # same word-run n-grams as KeyBERT (src/text.py word_run_ngrams)
+  vectorizer:                 # our word-run n-grams (src/text.py word_run_ngrams), not BERTopic's default counter
     ngram_range: [1, 3]
     stop_words: sklearn_english
     min_df: 1                 # BERTopic counts this per topic, not per document; above 1 drops phrases found in one topic only
-  top_n_words: 10
+  top_n_words: 10             # candidates = the top 10 words of each topic (topic -1 excluded)
   aggregation: max            # OPEN: a phrase can be a top word of several topics
-  b2_outlier_source: noun_phrases  # decided 2026-12-21: shared noun phrases of outlier documents (stage 03);
-                                   # word_runs (the B1 word-run n-grams) is kept as an option
-  b2_outlier_score: doc_frequency  # OPEN: score of outlier phrases = number of outlier documents containing them
-  b2_merge: b1_first          # OPEN: b1_first = all B1 phrases rank above outlier phrases;
-                              #       percentile = both lists turned into percentile ranks and merged
+  b2:                         # BERTopic on all papers
+    hdbscan:
+      min_cluster_size: 10    # BERTopic's default minimum topic size
+      min_samples: null       # null = HDBSCAN uses min_cluster_size
+  b3:                         # a new BERTopic model on the papers B2 left in topic -1 only
+    min_papers: 20            # OPEN: fewer outlier papers than this -> empty B3 list and a warning
+    hdbscan:
+      min_cluster_size: 5     # as in Zve, Bourgne and Ganascia (2026)
+      min_samples: 1          # as in Boutaleb, Picault and Grosjean (2024)
 
 # Stage 08
 cleanup:
   abbreviation_case_min_share: 0.5        # OPEN: a word stays in capitals if written so in this share of corpus uses
   singular_min_word_length: 3
   singular_keep_endings: [ss, us, is, ics]  # never singularised (mass, status, analysis, dynamics)
-  singular_exceptions: [news, series, species, lens, bias, chaos, gas]
+  singular_exceptions: [news, series, species, lens, bias, chaos, gas, mars, cosmos]
+  singular_min_share: 0.05                # a plural becomes singular only if the singular occurs at least
+                                          # this share as often as the plural (so a rare "mar" does not turn "mars" into it)
   abbreviation_full_form_min_share: 0.8   # OPEN: share of definitions that must agree before an abbreviation is replaced
+  abbreviation_min_defining_papers: 2     # ... and at least this many different papers must use that full form;
+                                          # the word must also be one the corpus mostly writes as an abbreviation
   phrase_filter:                          # one filter for every method, applied to each raw phrase
     symbols: "=–—±×÷°⊙∼~<>≤≥≈∝∞√^$\\%‰"   # a raw phrase with any of these is dropped
     symbol_categories: [Sm]               # ... or with any Unicode math symbol (category Sm, e.g. + | ∑)
@@ -179,6 +158,6 @@ frequency:                    # stage 10
 compare:                      # stage 11
   list_sizes: [100, 500, 1000, 5000]   # OPEN
 
-own_method: {}                # E3 settings, NOT DECIDED
+own_method: {}                # E1 settings, NOT DECIDED
 
 evaluate: {}                  # stage 12 settings, NOT DECIDED

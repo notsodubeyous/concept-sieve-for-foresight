@@ -1,4 +1,4 @@
-"""E1 keeps hyphenated words whole and drops (never cuts) runs longer than max_words."""
+"""B1 (RAKE) keeps hyphenated words whole and drops (never cuts) runs longer than max_words."""
 
 import importlib.util
 import sys
@@ -31,8 +31,11 @@ def test_long_runs_are_dropped_not_cut():
     assert "jamming" in words   # still counts for the word scores
 
 
-def test_spacy_tokens_split_at_hyphen_are_joined():
-    tokens = [("STFT", "NNP", 0, 4), ("-", "HYPH", 4, 5), ("based", "VBN", 5, 10), ("system", "NN", 11, 17)]
-    assert rake_stage.merge_hyphenated(tokens) == [("STFT-based", "VBN", 0, 10), ("system", "NN", 11, 17)]
-    spaced = [("a", "DT", 0, 1), ("-", "HYPH", 2, 3), ("b", "NN", 4, 5)]
-    assert rake_stage.merge_hyphenated(spaced) == spaced
+def test_b1_has_no_grammar_pattern_phrases():
+    """Every B1 phrase is a whole RAKE word run: no phrase is a shorter piece cut out of a
+    longer run, as the old grammar patterns produced ('mass loss rate' inside a 5-word run)."""
+    sentence = "Large stellar mass loss rate measurements disagree. Small cubesat missions are popular."
+    phrases, _ = rake_stage.rake_scores_for_document([sentence], SETTINGS, load_stopwords("spacy_english"))
+    # "large stellar mass loss rate measurements disagree" is one 7-word run: dropped whole
+    assert set(phrases) == {"small cubesat missions", "popular"}
+    assert not hasattr(rake_stage, "grammar_candidates") and not hasattr(rake_stage, "combine")

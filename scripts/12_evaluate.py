@@ -6,7 +6,7 @@ in config.yaml. This stage will read the outputs of stages 08-11
 its results to outputs/tables and outputs/figures.
 
 Usage (once implemented):
-    python scripts/12_evaluate.py [--methods E1 E2 ...] [--force] [--config path/to/config.yaml]
+    python scripts/12_evaluate.py [--methods B1 B2 ...] [--force] [--config path/to/config.yaml]
 """
 
 import argparse

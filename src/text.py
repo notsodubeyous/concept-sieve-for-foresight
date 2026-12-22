@@ -6,7 +6,7 @@ import numpy as np
 
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, CountVectorizer
 
-from src.normalise import BOUNDARY, vectorizer_tokens, vocabulary_term
+from src.normalise import BOUNDARY, vectorizer_tokens
 
 WHITESPACE = re.compile(r"\s+")
 
@@ -139,83 +139,6 @@ def assign_period(year, start_year, end_year, length_years):
 
 
 # ---------------------------------------------------------------------------
-# Noun phrases from a spaCy sentence, using part-of-speech patterns
-# ---------------------------------------------------------------------------
-
-HYPHENS = {"-", "‐", "‑"}
-
-
-def has_digit_and_letter(text):
-    return any(char.isdigit() for char in text) and any(char.isalpha() for char in text)
-
-
-def number_word(token):
-    """The token's text plus the next token when it is attached with no space ('5' + 'G')."""
-    if not token.whitespace_ and token.i + 1 < len(token.doc):
-        return token.text + token.nbor(1).text
-    return token.text
-
-
-def token_symbol(token, settings):
-    """One letter per token, so noun-phrase patterns can be written as a regular expression.
-
-    H = head word (also allowed as modifier), M = modifier, - = hyphen inside a word,
-    C = connector word, O = anything else.
-    A token is a modifier when its coarse word type (pos_, e.g. ADJ, NUM) is in
-    modifier_pos, or when its fine-grained tag (tag_, e.g. VBN, VBG) is in
-    modifier_tags and its dependency label (dep_) is in modifier_tags_dep (amod:
-    'the measured values' yes, 'the data obtained by' no).
-    Only word types in head_pos can end a phrase, so a number (NUM) or a participle
-    can come before a noun ("3D printing", "tethered satellite") but never ends one.
-    A number is a modifier only when it has at least one digit and one letter
-    ("3D", "5G", "3U"); plain counts and years ("12", "two", "2020") are not.
-    spaCy sometimes splits such a word ("5G" -> "5" + "G"), so the letters of a
-    directly attached next token count too.
-    """
-    if token.pos_ in settings["head_pos"]:
-        return "H"
-    if token.pos_ == "NUM" and not has_digit_and_letter(number_word(token)):
-        return "O"
-    if token.pos_ in settings["modifier_pos"]:
-        return "M"
-    if token.tag_ in settings["modifier_tags"] and token.dep_ in settings["modifier_tags_dep"]:
-        return "M"
-    if token.text in HYPHENS and not token.whitespace_ and token.i > 0 and not token.nbor(-1).whitespace_:
-        return "-"
-    if token.lower_ in settings["connector_words"]:
-        return "C"
-    return "O"
-
-
-def noun_phrase_regex(settings):
-    """Pattern: modifiers (optionally hyphenated) ending in a head word, optionally
-    followed by a connector word and a second noun phrase."""
-    single = r"(?:[MH]-?)*H"
-    if settings["connector_words"]:
-        return re.compile(f"{single}(?:C{single})?")
-    return re.compile(single)
-
-
-def noun_phrases_in_sentence(sentence, settings, pattern):
-    """Return a list of (phrase_text, start_char, end_char) for one spaCy sentence."""
-    tokens = list(sentence)
-    symbols = "".join(token_symbol(token, settings) for token in tokens)
-    phrases = []
-    for match in pattern.finditer(symbols):
-        span_tokens = tokens[match.start():match.end()]
-        word_count = sum(1 for token in span_tokens if token.text not in HYPHENS)
-        if word_count > settings["max_words"]:
-            continue
-        start_char = span_tokens[0].idx
-        end_char = span_tokens[-1].idx + len(span_tokens[-1].text)
-        phrase = sentence.doc.text[start_char:end_char]
-        if vocabulary_term(phrase) is None:
-            continue  # crosses punctuation (for example 'U.S. policy'), so it could never be matched as one phrase
-        phrases.append((phrase, start_char, end_char))
-    return phrases
-
-
-# ---------------------------------------------------------------------------
 # Candidate lists
 # ---------------------------------------------------------------------------
 
@@ -255,7 +178,7 @@ def aggregate_doc_scores(doc_scores, how, seed):
 
 
 def load_stopwords(name):
-    """Stopword list named in config: sklearn_english (the list KeyBERT and BERTopic use
+    """Stopword list named in config: sklearn_english (the list BERTopic uses
     by default) or spacy_english."""
     if name == "sklearn_english":
         return set(ENGLISH_STOP_WORDS)
@@ -295,38 +218,9 @@ def word_run_ngrams(text, min_n, max_n, stopwords):
 
 
 def word_run_vectorizer(min_n, max_n, stopwords, min_df=1):
-    """CountVectorizer that uses word_run_ngrams as its analyzer. Shared by KeyBERT (E2)
-    and BERTopic (B1, B2), so both form candidates the same, contiguous way."""
+    """CountVectorizer that uses word_run_ngrams as its analyzer (BERTopic, B2 and B3),
+    so topic words are always contiguous in the text."""
     return CountVectorizer(analyzer=lambda text: word_run_ngrams(text, min_n, max_n, stopwords), min_df=min_df)
-
-
-# ---------------------------------------------------------------------------
-# E1 grammar patterns (part-of-speech chunk patterns in NLTK syntax)
-# ---------------------------------------------------------------------------
-
-def grammar_chunker(patterns):
-    """NLTK chunker for patterns such as '<JJ.*|NN.*>*<NN.*>' over Penn Treebank tags."""
-    from nltk import RegexpParser
-    rules = "\n".join(f"CANDIDATE: {{{pattern}}}" for pattern in patterns)
-    return RegexpParser(rules)
-
-
-def grammar_phrases(tagged_tokens, chunker, max_words):
-    """Phrases matching the grammar patterns in one sentence.
-
-    tagged_tokens: list of (token_text, penn_tag, start_char, end_char) for one sentence.
-    Returns a list of (start_char, end_char). Chunks cannot contain punctuation tags
-    (unless a pattern allows them), so they are contiguous in the text.
-    """
-    if not tagged_tokens:
-        return []
-    tree = chunker.parse([((i, text), tag) for i, (text, tag, _, _) in enumerate(tagged_tokens)])
-    spans = []
-    for subtree in tree.subtrees(filter=lambda t: t.label() == "CANDIDATE"):
-        indices = [leaf[0][0] for leaf in subtree.leaves()]
-        if len(indices) <= max_words:
-            spans.append((tagged_tokens[indices[0]][2], tagged_tokens[indices[-1]][3]))
-    return spans
 
 
 # ---------------------------------------------------------------------------

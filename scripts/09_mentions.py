@@ -15,7 +15,7 @@ Output: data/processed/mentions_<method>_<run>.parquet
         (this should be close to zero; the log shows the count and examples)
 
 Usage:
-    python scripts/09_mentions.py [--methods E1 E2 ...] [--force] [--config path/to/config.yaml]
+    python scripts/09_mentions.py [--methods B1 B2 ...] [--force] [--config path/to/config.yaml]
 """
 
 import argparse

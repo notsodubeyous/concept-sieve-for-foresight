@@ -23,7 +23,7 @@ Output: data/processed/candidates_clean_<method>_<run>.parquet  phrase, score, n
         data/interim/variants_<method>_<run>.parquet            raw_phrase, phrase
 
 Usage:
-    python scripts/08_cleanup.py [--methods E1 E2 ...] [--force] [--config path/to/config.yaml]
+    python scripts/08_cleanup.py [--methods B1 B2 ...] [--force] [--config path/to/config.yaml]
 """
 
 import argparse

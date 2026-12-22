@@ -14,7 +14,8 @@ from src.text import light_form
 CLEANUP_SETTINGS = {
     "abbreviation_case_min_share": 0.5, "singular_min_word_length": 3,
     "singular_keep_endings": ["ss", "us", "is", "ics"], "singular_exceptions": [],
-    "abbreviation_full_form_min_share": 0.8,
+    "abbreviation_full_form_min_share": 0.8, "abbreviation_min_defining_papers": 2,
+    "singular_min_share": 0.05,
 }
 TEXTS = [
     "Halo CMEs were recorded. A CME hit the Earth. Daily GAL DCBs and satellite DCBs are estimated.",
@@ -30,13 +31,13 @@ def resources():
     for text in TEXTS:
         for token, _, _, _ in segmented_tokens(text):
             counts[token] = counts.get(token, 0) + 1
-    definitions = [pair for text in TEXTS for pair in find_abbreviations(text)]
+    definitions = [(doc, short, long) for doc, text in enumerate(TEXTS) for short, long in find_abbreviations(text)]
     return build_resources(counts.items(), definitions, CLEANUP_SETTINGS)
 
 
 def raw_candidates(text, max_words=3):
     """Every contiguous run of 1 to max_words tokens, written as the methods write them:
-    as in the text (noun phrases) and lowercased with hyphens as spaces (E1, E2, B1)."""
+    as in the text and lowercased with hyphens as spaces."""
     tokens = segmented_tokens(text)
     for first in range(len(tokens)):
         for last in range(first, min(first + max_words, len(tokens))):
@@ -61,4 +62,6 @@ def test_abbreviation_case_does_not_matter():
     res = resources()
     assert clean_phrase("cmes", res) == clean_phrase("CMEs", res) == clean_phrase("CME", res)
     assert clean_phrase("dcbs", res) == clean_phrase("DCBs", res)
-    assert clean_phrase("hawc", res) == "high resolution airborne wideband camera"
+    # HAWC is defined in one text only, so it is not replaced across the corpus (needs 2 papers)
+    assert clean_phrase("hawc", res) == clean_phrase("HAWC", res) == "HAWC"
+    assert ("HAWC+", "High-resolution Airborne Wideband Camera+") in find_abbreviations(TEXTS[1])

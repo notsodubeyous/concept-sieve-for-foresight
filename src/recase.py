@@ -2,7 +2,7 @@
 
 spaCy tags most capitalised title words as proper nouns, which splits or joins
 phrases in the wrong place. The recased title is used only as input to spaCy
-(stages 03 and 04) and for the word-form counts that decide which words are
+(stage 03: sentence splitting) and for the word-form counts that decide which words are
 abbreviations in the clean-up step. The stored text and all character positions
 stay unchanged: recasing only changes the case of letters, never the length.
 
