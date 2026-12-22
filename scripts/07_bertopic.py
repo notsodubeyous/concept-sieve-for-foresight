@@ -51,7 +51,7 @@ from src.config import DEFAULT_CONFIG_PATH, candidates_file, data_file, load_con
 from src.io import read_parquet, read_parquet_for_docs, write_parquet
 from src.logging_setup import setup_logging
 from src.normalise import vectorizer_tokens, vocabulary_term
-from src.text import aggregate_doc_scores, light_form, load_stopwords, word_run_ngrams, word_run_vectorizer
+from src.text import aggregate_doc_scores, light_form, rank_phrases, load_stopwords, word_run_ngrams, word_run_vectorizer
 
 STAGE = "07_bertopic"
 OUTLIER_TOPIC = -1
@@ -125,7 +125,7 @@ def percentile_scores(candidates):
     return candidates["score"].rank(method="max", pct=True)
 
 
-def build_b2(b1, outlier_phrases, settings):
+def build_b2(b1, outlier_phrases, settings, seed):
     """Combine B1 with the outlier noun phrases (see module docstring)."""
     if settings["b2_outlier_score"] != "doc_frequency":
         raise ValueError(f"Unknown bertopic.b2_outlier_score {settings['b2_outlier_score']!r}")
@@ -140,7 +140,7 @@ def build_b2(b1, outlier_phrases, settings):
         raise ValueError(f"Unknown bertopic.b2_merge {settings['b2_merge']!r}")
 
     merged = pd.concat([b1, outliers]).groupby("phrase", as_index=False)["score"].max()
-    return merged.sort_values(["score", "phrase"], ascending=[False, True]).reset_index(drop=True)
+    return rank_phrases(merged, seed)
 
 
 def parse_args():
@@ -204,14 +204,15 @@ def main():
     topic_words = pd.DataFrame(word_rows, columns=["topic", "rank", "phrase", "weight"])
     write_parquet(topic_words, topic_words_path)
 
-    b1 = aggregate_doc_scores(topic_words.rename(columns={"weight": "score"}), settings["aggregation"])
+    b1 = aggregate_doc_scores(topic_words.rename(columns={"weight": "score"}), settings["aggregation"],
+                              config["project"]["seed"])
     write_parquet(b1, b1_path)
     logger.info("Rows out: B1 has %d phrases, written to %s", len(b1), b1_path)
 
     # B2: B1 plus noun phrases from outlier documents
     outlier_ids = doc_topics.loc[doc_topics["topic"] == OUTLIER_TOPIC, "doc_id"]
     outlier_phrases = phrases_of_outliers(config, works, outlier_ids, min_words, max_words, stopwords)
-    b2 = build_b2(b1, outlier_phrases, settings)
+    b2 = build_b2(b1, outlier_phrases, settings, config["project"]["seed"])
     write_parquet(b2, b2_path)
     logger.info("Rows out: B2 has %d phrases (%d from outlier documents only), written to %s",
                 len(b2), len(b2) - len(b1), b2_path)

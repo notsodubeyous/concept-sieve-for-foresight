@@ -14,6 +14,12 @@ rake.combine decides how the two sets are joined:
 Both kinds of candidate are contiguous in the text. spaCy (and RAKE) read the
 text with the recased title of stage 02 (src/recase.py).
 
+Hyphenated words ('low-ionization', 'STFT-based') stay one word during extraction,
+in RAKE and in the grammar patterns, so they are never cut at the hyphen and count
+as one word for min_words and max_words. Word runs and pattern matches longer than
+max_words are dropped, never cut. Raw E1 phrases keep their hyphens; stage 08 turns
+them into spaces like every other method's phrases.
+
 Per-document scores are turned into one score per phrase with rake.aggregation.
 
 Input:  data/interim/works_<run>.parquet, sentences_<run>.parquet
@@ -25,6 +31,8 @@ Usage:
 """
 
 import argparse
+import re
+import unicodedata
 import sys
 import time
 from bisect import bisect_right
@@ -40,37 +48,87 @@ from src.config import DEFAULT_CONFIG_PATH, candidates_file, data_file, load_con
 from src.io import ParquetChunkWriter, iter_parquet_batches, read_parquet, read_parquet_for_docs, write_parquet
 from src.logging_setup import setup_logging
 from src.recase import tagging_text
-from src.text import (INNER_HYPHEN, aggregate_doc_scores, grammar_chunker, grammar_phrases, light_form,
+from src.text import (INNER_HYPHEN, aggregate_doc_scores, clean_whitespace, grammar_chunker, grammar_phrases,
                       load_stopwords)
 
 STAGE = "04_extract_rake"
+REMOVED_TEXT = re.compile(r" {2,}")
+# every Unicode punctuation character (categories P*: quotes such as ‘ ’ “ ”, dashes,
+# brackets, ...). RAKE splits only at the ASCII punctuation it knows, so each of
+# these is replaced by a comma before RAKE reads the sentence.
+UNICODE_PUNCTUATION = re.compile("[" + "".join(re.escape(chr(code)) for code in range(sys.maxunicode + 1)
+                                               if unicodedata.category(chr(code)).startswith("P")) + "]")
+# a hyphen inside a word is kept (as '-'); any other punctuation character is a split point
+RAKE_SPLIT = re.compile(f"(?P<hyphen>{INNER_HYPHEN.pattern})|{UNICODE_PUNCTUATION.pattern}")
+# RAKE's word tokenizer: words with inner hyphens stay one token; other punctuation is its own token
+RAKE_WORD = re.compile(r"\w+(?:-\w+)*|[^\w\s]")
 METHOD = "E1"
 DOC_SCHEMA = pa.schema([("doc_id", pa.string()), ("phrase", pa.string()), ("score", pa.float64())])
 
 
+def rake_input(sentence):
+    """Prepare a sentence for RAKE: a hyphen inside a word is kept, so 'low-Earth'
+    stays one word; every other punctuation character and text removed in stage 02
+    (two or more spaces) become a comma, where RAKE splits."""
+    sentence = RAKE_SPLIT.sub(lambda m: "-" if m.group("hyphen") else " , ", sentence)
+    return REMOVED_TEXT.sub(" , ", sentence)
+
+
+def raw_form(phrase):
+    """Lowercase and single spaces. Hyphens are kept; stage 08 normalises them."""
+    return clean_whitespace(phrase.lower())
+
+
+def merge_hyphenated(tagged_tokens):
+    """Join tokens that spaCy split at a hyphen inside a word ('STFT', '-', 'based')
+    into one token 'STFT-based', tagged like its last part.
+
+    tagged_tokens: list of (token_text, penn_tag, start_char, end_char)."""
+    merged = []
+    i = 0
+    while i < len(tagged_tokens):
+        text, tag, start, end = tagged_tokens[i]
+        while (i + 2 < len(tagged_tokens) and tagged_tokens[i + 1][0] in ("-", "\u2010", "\u2011")
+               and tagged_tokens[i + 1][2] == end and tagged_tokens[i + 2][2] == tagged_tokens[i + 1][3]
+               and text[-1:].isalnum() and tagged_tokens[i + 2][0][:1].isalnum()):
+            next_text, tag, _, end = tagged_tokens[i + 2]
+            text = text + "-" + next_text
+            i += 2
+        merged.append((text, tag, start, end))
+        i += 1
+    return merged
+
+
 def rake_scores_for_document(sentences, settings, stopwords):
-    """Run RAKE on one document. Returns ({phrase: score}, {word: word score})."""
-    rake = Rake(stopwords=stopwords, min_length=settings["min_words"], max_length=settings["max_words"],
-                include_repeated_phrases=False)
-    # hyphens inside words become spaces so 'low-Earth orbit' stays one run of words
-    rake.extract_keywords_from_sentences([INNER_HYPHEN.sub(" ", sentence) for sentence in sentences])
-    phrase_scores = {light_form(phrase): score for score, phrase in rake.get_ranked_phrases_with_scores()}
+    """Run RAKE on one document. Returns ({phrase: score}, {word: word score}).
+
+    Word scores (degree / frequency) come from all of the document's word runs,
+    whatever their length; min_words and max_words only decide which runs become
+    candidates. (rake-nltk's own min_length/max_length would also drop the long
+    runs from the word scores, so they are not used.)
+    """
+    rake = Rake(stopwords=stopwords, include_repeated_phrases=False, word_tokenizer=RAKE_WORD.findall)
+    rake.extract_keywords_from_sentences([rake_input(sentence) for sentence in sentences])
+    phrase_scores = {raw_form(phrase): score for score, phrase in rake.get_ranked_phrases_with_scores()
+                     if settings["min_words"] <= len(phrase.split()) <= settings["max_words"]}
     word_scores = {word: rake.degree[word] / rake.frequency_dist[word] for word in rake.frequency_dist}
     return phrase_scores, word_scores
 
 
 def grammar_candidates(doc, sentence_starts, chunker, max_words):
-    """Grammar-pattern phrases of one spaCy document, matched sentence by sentence."""
+    """Grammar-pattern phrases of one spaCy document, matched sentence by sentence.
+
+    Whitespace tokens (spaCy tag _SP, from text removed in stage 02) are kept, so
+    they match no pattern and no phrase crosses them. Hyphenated words are joined
+    first (merge_hyphenated); matches longer than max_words are dropped."""
     by_sentence = {}
     for token in doc:
-        if token.is_space:
-            continue
         sentence = bisect_right(sentence_starts, token.idx) - 1
         by_sentence.setdefault(sentence, []).append((token.text, token.tag_, token.idx, token.idx + len(token)))
     phrases = set()
     for tagged_tokens in by_sentence.values():
-        for start, end in grammar_phrases(tagged_tokens, chunker, max_words):
-            phrases.add(light_form(doc.text[start:end]))
+        for start, end in grammar_phrases(merge_hyphenated(tagged_tokens), chunker, max_words):
+            phrases.add(raw_form(doc.text[start:end]))
     return phrases
 
 
@@ -141,7 +199,7 @@ def main():
             logger.info("Processed %d documents", docs_in)
 
     doc_scores = read_parquet(doc_output)
-    candidates = aggregate_doc_scores(doc_scores, settings["aggregation"])
+    candidates = aggregate_doc_scores(doc_scores, settings["aggregation"], config["project"]["seed"])
     write_parquet(candidates, output_path)
 
     logger.info("Rows in: %d documents", docs_in)

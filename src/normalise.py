@@ -9,9 +9,11 @@ Rules:
    abbreviation (two or more capital letters, for example LEO, GNSS, CubeSat).
 2. Join singular and plural: a plural word becomes singular when the singular
    form also occurs in the corpus.
-3. Join hyphen and spacing variants: hyphens become spaces, and two adjacent
-   words are written as one word when the corpus uses the joined form often
-   enough (micro satellite -> microsatellite).
+3. Hyphen and spacing variants: a hyphen between two words becomes a space and
+   words are never joined ('low-ionization' -> 'low ionization'). Variants that
+   differ only in spacing ('micro satellite', 'micro-satellite', 'microsatellite')
+   share one matching key (match_key: the words written without spaces), so
+   stage 08 merges them into one candidate and stage 09 finds every spelling.
 4. Abbreviations: a phrase that is only an abbreviation is replaced by its full
    form when the corpus defines it (Schwartz and Hearst) with one dominant full form.
 """
@@ -50,6 +52,8 @@ def segmented_tokens(text, break_at=None):
     segment is a number that goes up at every boundary (see JOINERS), so two tokens
     with the same segment number are contiguous in the text. break_at is an extra
     boundary at a character position (the start of the abstract after the title).
+    A run of two or more spaces is also a boundary: it marks text removed in
+    stage 02 (LaTeX, URLs, email addresses), which phrases must not cross.
     """
     result = []
     segment = 0
@@ -58,7 +62,8 @@ def segmented_tokens(text, break_at=None):
         if previous_end is not None:
             gap = text[previous_end:start]
             crosses_break = break_at is not None and previous_end <= break_at <= start
-            if crosses_break or not (gap.strip() == "" or (len(gap) == 1 and gap in JOINERS)):
+            removed_text = "  " in gap
+            if crosses_break or removed_text or not (gap.strip() == "" or (len(gap) == 1 and gap in JOINERS)):
                 segment += 1
         result.append((token, start, end, segment))
         previous_end = end
@@ -145,19 +150,25 @@ def singularise(word, vocabulary, settings):
 
 
 def normalise_token(token, resources):
-    """Apply rules 1 and 2 to one token. Results are remembered, since the same words repeat often."""
-    cache = resources.setdefault("token_cache", {})
-    if token not in cache:
-        cache[token] = _normalise_token(token, resources)
-    return cache[token]
+    """Apply rules 1 and 2 to one token.
 
-
-def _normalise_token(token, resources):
-    abbreviations = resources["abbreviation_forms"]
+    This is the one normalisation used for candidates and for the searchable text.
+    The result depends only on the lowercase word, never on how this occurrence is
+    written, so 'CMEs', 'cmes' and 'Cmes' always give the same form. Results are
+    remembered, since the same words repeat often.
+    """
     lower = token.lower()
-    if lower.endswith("s") and lower[:-1] in abbreviations and looks_like_abbreviation(token):
-        return abbreviations[lower[:-1]]  # plural abbreviation, for example LEOs -> LEO
+    cache = resources.setdefault("token_cache", {})
+    if lower not in cache:
+        cache[lower] = _normalise_lower(lower, resources)
+    return cache[lower]
+
+
+def _normalise_lower(lower, resources):
+    abbreviations = resources["abbreviation_forms"]
     if lower in abbreviations:
+        if lower.endswith("s") and lower[:-1] in abbreviations:
+            return abbreviations[lower[:-1]]  # plural abbreviation, for example LEOs -> LEO, CMEs -> CME
         return abbreviations[lower]
     return singularise(lower, resources["vocabulary"], resources["singular_settings"])
 
@@ -178,21 +189,6 @@ def normalised_copy(text, resources, break_at=None):
             for token, start, end, segment in segmented_tokens(text, break_at)]
 
 
-def join_spacing_variants(tokens, resources):
-    """Rule 3: write two adjacent words as one when the joined word is common in the corpus."""
-    vocabulary = resources["vocabulary"]
-    min_count = resources["join_min_count"]
-    result = []
-    for token in tokens:
-        if result:
-            joined = result[-1] + token
-            if (joined.islower() and vocabulary.get(joined, 0) >= min_count):
-                result[-1] = joined
-                continue
-        result.append(token)
-    return result
-
-
 def match_key(tokens):
     """Key used to compare phrases: the normalised tokens written without spaces.
 
@@ -203,11 +199,10 @@ def match_key(tokens):
 
 
 def canonical_phrase(phrase, resources):
-    """Apply rules 1 to 3 to a phrase. Returns '' if nothing is left."""
+    """Apply rules 1 to 3 to a phrase: hyphens and punctuation between words become
+    single spaces (tokenize splits there), words are never joined. Returns '' if nothing is left."""
     tokens = [token for token, _, _ in tokenize(phrase)]
-    tokens = normalise_tokens(tokens, resources)
-    tokens = join_spacing_variants(tokens, resources)
-    return " ".join(tokens)
+    return " ".join(normalise_tokens(tokens, resources))
 
 
 def expand_abbreviation(phrase, resources):
@@ -226,13 +221,17 @@ def clean_phrase(phrase, resources):
 # ---------------------------------------------------------------------------
 
 PARENTHESIS = re.compile(r"\(([^()]+)\)")
+LONG_FORM_WORD_BREAKS = (" ", "/", "(", ")", "[", "]")
+SHORT_FORM_MAX_CHARS = 10   # the limit of Schwartz and Hearst (2003)
 
 
 def is_valid_short_form(candidate):
-    words = candidate.split()
-    if not 2 <= len(candidate) <= 10 or len(words) > 2:
+    """A short form is one token of 2 to SHORT_FORM_MAX_CHARS characters that starts
+    with a letter or digit and contains at least one capital letter (so 'asymmetry'
+    in brackets is not an abbreviation)."""
+    if not 2 <= len(candidate) <= SHORT_FORM_MAX_CHARS or len(candidate.split()) != 1:
         return False
-    if not any(char.isalpha() for char in candidate):
+    if not any(char.isupper() for char in candidate):
         return False
     return candidate[0].isalnum()
 
@@ -263,7 +262,9 @@ def best_long_form(short_form, long_form_candidate):
         long_index -= 1
         short_index -= 1
 
-    start = long.rfind(" ", 0, long_index + 1) + 1
+    # the long form starts at the beginning of that word; '/', brackets and spaces all
+    # end a word, so '(SOFIA)/High-resolution ...' gives 'High-resolution ...'
+    start = max(long.rfind(separator, 0, long_index + 1) for separator in LONG_FORM_WORD_BREAKS) + 1
     result = long_form_candidate[start:].strip()
     if len(result) <= len(short_form) or short_form.lower() in result.lower().split():
         return None
@@ -307,18 +308,22 @@ def build_abbreviation_full_forms(definitions, resources, min_share):
     min_share of its definitions, so ambiguous abbreviations are left alone.
     Returns {cleaned short form: cleaned full form}.
     """
-    counts = defaultdict(Counter)
+    counts = defaultdict(Counter)       # short form -> matching key of the full form -> count
+    spellings = defaultdict(Counter)    # matching key -> cleaned full forms with that key
     for short_form, long_form in definitions:
         short_clean = canonical_phrase(short_form, resources)
         long_clean = canonical_phrase(long_form, resources)
         if short_clean and long_clean and short_clean != long_clean:
-            counts[short_clean][long_clean] += 1
+            key = match_key(long_clean.split())
+            counts[short_clean][key] += 1
+            spellings[key][long_clean] += 1
 
     full_forms = {}
     for short_clean, counter in counts.items():
-        long_clean, count = counter.most_common(1)[0]
+        key, count = counter.most_common(1)[0]
         if count / sum(counter.values()) >= min_share:
-            full_forms[short_clean] = long_clean
+            # the most common spelling; ties go to the alphabetically first so the result is fixed
+            full_forms[short_clean] = min(spellings[key].items(), key=lambda item: (-item[1], item[0]))[0]
     return full_forms
 
 
@@ -337,7 +342,6 @@ def build_resources(form_counts, definitions, cleanup_config):
             "keep_endings": tuple(cleanup_config["singular_keep_endings"]),
             "exceptions": set(cleanup_config["singular_exceptions"]),
         },
-        "join_min_count": cleanup_config["join_min_count"],
         "abbreviation_full_forms": {},
     }
     resources["abbreviation_full_forms"] = build_abbreviation_full_forms(

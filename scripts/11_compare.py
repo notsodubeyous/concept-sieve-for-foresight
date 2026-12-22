@@ -1,7 +1,7 @@
 """Stage 11: compare the methods' candidate lists at equal sizes.
 
 For every list size k in config (compare.list_sizes), each method's list is cut
-to its k highest-scoring cleaned phrases (ties broken alphabetically). Then:
+to its k highest-scoring cleaned phrases (ties in a seeded random order). Then:
 - overlap between every pair of methods (Jaccard index = shared / combined phrases)
 - phrases unique to each method (in its top k and in no other compared method's top k)
 
@@ -27,6 +27,7 @@ from src.config import (DEFAULT_CONFIG_PATH, candidates_file, load_config, repo_
                         selected_methods)
 from src.io import read_parquet
 from src.logging_setup import setup_logging
+from src.text import rank_phrases
 
 STAGE = "11_compare"
 
@@ -36,9 +37,9 @@ def jaccard(a, b):
     return len(a & b) / len(union) if union else 0.0
 
 
-def top_k(candidates, k):
-    """The k highest-scoring phrases, ties broken alphabetically."""
-    ordered = candidates.sort_values(["score", "phrase"], ascending=[False, True]).reset_index(drop=True)
+def top_k(candidates, k, seed):
+    """The k highest-scoring phrases, ties in a seeded random order (src/text.py, rank_phrases)."""
+    ordered = rank_phrases(candidates, seed)
     ordered["rank"] = range(1, len(ordered) + 1)
     return ordered.head(k)
 
@@ -76,7 +77,7 @@ def main():
 
     size_rows = []
     for k in list_sizes:
-        lists = {method: top_k(table, k) for method, table in candidates.items()}
+        lists = {method: top_k(table, k, config["project"]["seed"]) for method, table in candidates.items()}
         sets = {method: set(table["phrase"]) for method, table in lists.items()}
         for method, phrases in sets.items():
             size_rows.append({"k": k, "method": method, "phrases_in_list": len(phrases)})

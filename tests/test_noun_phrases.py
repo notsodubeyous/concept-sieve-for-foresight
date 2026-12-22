@@ -55,3 +55,14 @@ def test_number_with_digit_and_letter_modifies_a_noun():
 def test_number_split_by_spacy_is_kept_whole(find):
     # spaCy splits '5G' into '5' and 'G'; the phrase must still start at '5'
     assert "5G networks" in find("5G networks use 3U CubeSats.")
+
+
+def test_participle_needs_amod(find):
+    found = find("We used the measured values and the data obtained by the orbiting telescope.")
+    assert "measured values" in found and "orbiting telescope" in found
+    assert not any(phrase.startswith("data obtained") or phrase.startswith("obtained") for phrase in found)
+
+
+def test_no_noun_phrase_across_removed_text(find):
+    found = find("The magnetic                field is strong.")
+    assert "magnetic field" not in " ".join(found)

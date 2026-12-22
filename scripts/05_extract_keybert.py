@@ -123,7 +123,7 @@ def main():
             logger.info("Processed %d documents", docs_in)
 
     doc_scores = read_parquet(doc_output)
-    candidates = aggregate_doc_scores(doc_scores, settings["aggregation"])
+    candidates = aggregate_doc_scores(doc_scores, settings["aggregation"], config["project"]["seed"])
     write_parquet(candidates, output_path)
 
     logger.info("Rows in: %d documents", docs_in)

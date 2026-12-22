@@ -14,7 +14,9 @@ A mention never spans the boundary between title and abstract (abstract_start).
 
 A short form defined in the same text ('active debris removal (ADR)') also
 counts as a mention of its full form within that text, when the full form is a
-candidate.
+candidate. A short form that the clean-up replaces by its corpus full form
+(src/normalise.py, rule 4) counts as a mention of that full form in every text,
+so a candidate that came from the short form is always found where it came from.
 """
 
 from bisect import bisect_right
@@ -23,14 +25,19 @@ from src.normalise import canonical_phrase, find_abbreviations, match_key, norma
 
 
 def build_phrase_index(phrases):
-    """Map each phrase's match key to the phrase. Returns (index, longest phrase in tokens)."""
+    """Map each match key to the phrases with that key. Returns (index, longest phrase in tokens).
+
+    Several phrases can share a key when methods show the same concept in different
+    spacing ('micro satellite' in one method, 'microsatellite' in another); each is
+    found wherever the key matches.
+    """
     index = {}
     max_tokens = 1
-    for phrase in phrases:
+    for phrase in sorted(phrases):
         tokens = phrase.split()
         if not tokens:
             continue
-        index[match_key(tokens)] = phrase
+        index.setdefault(match_key(tokens), []).append(phrase)
         # a joined word ('microsatellite') can appear in text as two tokens, so allow one extra
         max_tokens = max(max_tokens, len(tokens) + 1)
     return index, max_tokens
@@ -63,26 +70,50 @@ def find_mentions(text, phrase_index, max_tokens, resources, abstract_start=None
             key += copy[last][0]
             if key in phrase_index:
                 start_char, end_char = copy[first][2], copy[last][3]
-                mentions.append((phrase_index[key], start_char, end_char, text[start_char:end_char]))
+                for phrase in phrase_index[key]:
+                    mentions.append((phrase, start_char, end_char, text[start_char:end_char]))
 
-    mentions.extend(short_form_mentions(text, copy, phrase_index, resources))
+    found = {(phrase, start_char) for phrase, start_char, _, _ in mentions}
+    for mention in corpus_short_form_mentions(copy, phrase_index, resources) + \
+            short_form_mentions(text, copy, phrase_index, resources):
+        if (mention[0], mention[1]) not in found:
+            found.add((mention[0], mention[1]))
+            mentions.append(mention)
+    return mentions
+
+
+def corpus_short_form_mentions(copy, phrase_index, resources):
+    """Mentions of short forms that the clean-up replaces by their corpus full form."""
+    full_forms = resources["abbreviation_full_forms"]
+    mentions = []
+    for normalised, original, start_char, end_char, _ in copy:
+        long_form = full_forms.get(normalised)
+        if long_form is not None:
+            for phrase in phrase_index.get(match_key(long_form.split()), []):
+                mentions.append((phrase, start_char, end_char, original))
     return mentions
 
 
 def short_form_mentions(text, copy, phrase_index, resources):
-    """Mentions of a short form whose full form is defined in this text and is a candidate."""
+    """Mentions of a short form whose full form is defined in this text and is a candidate.
+
+    The short form is normalised with the same function as the text, so 'HAWC+'
+    defined in the text matches the token 'HAWC', and 'CMEs' matches 'CME'.
+    """
     local_full_forms = {}
     for short_form, long_form in find_abbreviations(text):
         key = match_key(canonical_phrase(long_form, resources).split())
-        if key in phrase_index:
-            local_full_forms[short_form] = phrase_index[key]
+        short_tokens = canonical_phrase(short_form, resources).split()
+        if key in phrase_index and len(short_tokens) == 1:
+            local_full_forms[short_tokens[0]] = key
     if not local_full_forms:
         return []
 
     mentions = []
     for normalised, original, start_char, end_char, _ in copy:
-        phrase = local_full_forms.get(original)
+        key = local_full_forms.get(normalised)
         # skip when the short form is itself the same candidate (already matched above)
-        if phrase is not None and normalised != match_key(phrase.split()):
-            mentions.append((phrase, start_char, end_char, original))
+        if key is not None and normalised != key:
+            for phrase in phrase_index[key]:
+                mentions.append((phrase, start_char, end_char, original))
     return mentions

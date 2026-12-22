@@ -30,6 +30,7 @@ from src.config import DEFAULT_CONFIG_PATH, candidates_file, data_file, load_con
 from src.io import read_parquet, write_parquet
 from src.logging_setup import setup_logging
 from src.own_method import extract_candidates
+from src.text import rank_phrases
 
 STAGE = "06_extract_own"
 METHOD = "E3"
@@ -63,7 +64,7 @@ def main():
     candidates = extract_candidates(works, sentences, noun_phrases, config)
     if list(candidates.columns) != ["phrase", "score"]:
         raise ValueError(f"E3 must return columns ['phrase', 'score'], got {list(candidates.columns)}")
-    candidates = candidates.sort_values(["score", "phrase"], ascending=[False, True]).reset_index(drop=True)
+    candidates = rank_phrases(candidates, config["project"]["seed"])
     write_parquet(candidates, output_path)
 
     logger.info("Rows out: %d phrases written to %s", len(candidates), output_path)
