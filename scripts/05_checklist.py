@@ -19,6 +19,10 @@ Steps
 4. Drop phrases that fail the shared phrase filter (cleanup.phrase_filter), single words
    that are common in everyday English (single_word_max_zipf, wordfreq package) and
    pieces of longer checklist phrases. A single word can be such a piece.
+5. Boilerplate, after those filters: for each phrase, the checklist.boilerplate_context_words
+   (2) words before and after its first mention in each late abstract are taken. The
+   phrase is dropped when checklist.boilerplate_min_share (30%) or more of its late
+   abstracts have exactly the same words around it (as in a repeated template sentence).
 
 Both windows are normalised with the early window's word counts, the same ones stage 08
 uses for the methods.
@@ -31,7 +35,7 @@ Output: data/processed/checklist_<early run>.parquet
             phrase, early_abstracts, late_abstracts, growth
         outputs/tables/checklist_<early run>/checklist.csv   the same table
         outputs/tables/checklist_<early run>/dropped.csv     every phrase that passed the counts but was
-                                                             dropped in step 4, with the reason
+                                                             dropped in steps 4 and 5, with the reason
         outputs/tables/checklist_<early run>/sizes.csv       checklist size for other late cut-offs
 
 Usage:
@@ -47,8 +51,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pandas as pd
 
-from src.checklist import (common_single_word, documents_with, find_fragments, frequent_phrases, load_or_build_tags,
-                           noun_phrases)
+from src.checklist import (boilerplate_share, common_single_word, documents_and_contexts, documents_with,
+                           find_fragments, frequent_phrases, load_or_build_tags, noun_phrases)
 from src.config import DEFAULT_CONFIG_PATH, data_file, load_config, repo_path, run_label
 from src.io import iter_parquet_batches, write_parquet
 from src.logging_setup import setup_logging
@@ -91,8 +95,10 @@ def load_tagger(nlp_settings, settings):
     return spacy.load(name, exclude=[part for part in spacy.info(name)["pipeline"] if part not in keep])
 
 
-def drop_reasons(table, late_documents, settings, phrase_filter):
-    """Why each phrase of the table is dropped in step 4 (None = kept), as a list."""
+def drop_reasons(table, late_documents, settings, phrase_filter, contexts=None):
+    """Why each phrase of the table is dropped in steps 4 and 5 (None = kept), as a list.
+    contexts: the words around each phrase's first late mentions (documents_and_contexts);
+    without them the boilerplate rule is not applied."""
     reasons = {}
     for phrase in table["phrase"]:
         if not keep_phrase(phrase, phrase, phrase_filter):
@@ -102,6 +108,11 @@ def drop_reasons(table, late_documents, settings, phrase_filter):
     left = {phrase: late_documents[phrase] for phrase in table["phrase"] if phrase not in reasons}
     for fragment, longer in find_fragments(left, settings["fragment_min_share"]).items():
         reasons[fragment] = f"part of: {longer}"
+    for phrase in table["phrase"] if contexts is not None else []:
+        if phrase not in reasons:
+            share, (before, after) = boilerplate_share(contexts[phrase])
+            if share >= settings["boilerplate_min_share"]:
+                reasons[phrase] = f"boilerplate: {share:.0%} of its late abstracts have '{before} _ {after}'"
     return [reasons.get(phrase) for phrase in table["phrase"]]
 
 
@@ -158,7 +169,8 @@ def main():
                 sum(early_counts[phrase] == 0 for phrase in common),
                 sum(early_counts[phrase] > high for phrase in common))
 
-    late_documents = documents_with(rare, read["late"](), resources, keep_ids=True)
+    late_documents, contexts = documents_and_contexts(rare, read["late"](), resources,
+                                                      settings["boilerplate_context_words"])
     table = pd.DataFrame({"phrase": rare, "early_abstracts": [early_counts[phrase] for phrase in rare],
                           "late_abstracts": [len(late_documents[phrase]) for phrase in rare]})
     table["growth"] = ((table["late_abstracts"] / max(totals["late"], 1))
@@ -168,7 +180,7 @@ def main():
     sizes = []
     for cutoff in cutoffs:
         passed = table[table["late_abstracts"] >= cutoff].reset_index(drop=True)
-        passed["reason"] = drop_reasons(passed, late_documents, settings, early["cleanup"]["phrase_filter"])
+        passed["reason"] = drop_reasons(passed, late_documents, settings, early["cleanup"]["phrase_filter"], contexts)
         kept = passed["reason"].isna()
         sizes.append({"late_min_abstracts": cutoff, "passed_counts": len(passed), "checklist": int(kept.sum())})
         if cutoff == settings["late_min_abstracts"]:
@@ -185,6 +197,7 @@ def main():
 
     logger.info("Steps 3 and 4: %d phrases passed the counts, %d dropped %s", len(checklist) + len(dropped), len(dropped),
                 dropped["reason"].str.replace(r"^part of: .*", "part of a longer phrase", regex=True)
+                .str.replace(r"^boilerplate: .*", "boilerplate", regex=True)
                 .value_counts().to_dict())
     logger.info("Checklist size for each late cut-off:\n%s", sizes.to_string(index=False))
     logger.info("Most common checklist phrases:\n%s", checklist.head(30).to_string(index=False))

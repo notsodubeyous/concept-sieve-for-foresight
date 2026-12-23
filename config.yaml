@@ -11,7 +11,6 @@ paths:
   interim: data/interim
   processed: data/processed
   tables: outputs/tables
-  figures: outputs/figures
   logs: logs
   topics_file: topics.txt
   keywords_file: keywords.txt
@@ -93,13 +92,17 @@ text:
     title_case_min_share: 0.8    # OPEN: share of content words starting with a capital to count as Title Case
 
 methods:
-  all: [B2, B3, E1]          # B2 = BERTopic, B3 = BERTopic on B2's outlier papers, E1 = own method
-  default: [B2, B3, E1]
-  optional: [E1]             # may be missing (not written yet): skipped with a log message; B2 and B3 must exist
+  all: [B2, B3, E1, E1_random]   # B2 = BERTopic, B3 = BERTopic on B2's outlier papers, E1 = own method,
+                                 # E1_random = E1's random comparison
+  default: [B2, B3, E1, E1_random]
+  optional: [E1, E1_random]  # may be missing: skipped with a log message; B2 and B3 must exist
+  random_lists: [E1_random]  # stands for one list per own_method.random_seeds entry (E1_random_01 ...);
+                             # only stages 08 and 12 read these lists, the other stages leave them out
   scripts:                   # the script that writes each method's raw list, and the clean-up script
     B2: scripts/07_bertopic.py
     B3: scripts/07_bertopic.py
     E1: scripts/06_extract_own.py
+    E1_random: scripts/06_extract_own.py
     clean: scripts/08_cleanup.py
 
 # Stage 03: sentence splitting, word form counts and abbreviation definitions
@@ -123,7 +126,10 @@ bertopic:                     # B2 and B3 (stage 07); every setting here is shar
     ngram_range: [1, 4]       # same upper limit as checklist.max_words
     stop_words: stopwords.txt   # same list as checklist.stopwords
     min_df: 1                 # BERTopic counts this per topic, not per document; above 1 drops phrases found in one topic only
-  top_n_words: 10             # candidates = the top 10 words of each topic (topic -1 excluded)
+  top_n_words: 30             # n-grams taken per topic or group by c-TF-IDF (topic -1 excluded), B2, B3, E1 and E1_random
+  contained_min_share: 0.8    # drop one of them if a longer one of the same 30 contains it and accounts for at
+                              # least this share of its occurrences in all papers given to that model
+  keep_words: 10              # candidates = the first 10 that remain, still in c-TF-IDF order
   aggregation: max            # OPEN: a phrase can be a top word of several topics
   b2:                         # BERTopic on all papers
     hdbscan:
@@ -169,7 +175,20 @@ frequency:                    # stage 10
 compare:                      # stage 11
   list_sizes: [100, 500, 1000, 5000]   # OPEN
 
-own_method: {}                # E1 settings, NOT DECIDED; any model it uses must not have seen text after 2015
+own_method:                   # E1 (stage 06, after stage 07): groups among B2's outlier papers
+  # k, similarity_percentile and the seeds were set before any result was seen. They were
+  # not chosen with the late window or with any evaluation score, and must not be.
+  k: 3                        # a link needs each paper among the other's k nearest (cosine similarity);
+                              # the k = 5 run is kept in data/archive_k5_run/
+  similarity_percentile: 95   # ... and a similarity at least this percentile of random pairs of different papers
+  random_pairs: 100000        # random pairs for that percentile (all pairs if there are fewer)
+  pairs_seed: 42              # seed for drawing those pairs
+  largest_group_warning: 0.10   # warn if the largest group holds more than this share of the outlier papers
+  sweep_k: [2, 3, 5, 10]      # group sizes are also reported for these k, with and without the minimum similarity
+  random_seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]   # one E1_random list each
+  # Naming the groups uses the bertopic settings (vectorizer, top_n_words, contained_min_share, keep_words)
+  # and project.seed, as B3 does;
+  # E1 uses B3's bertopic.b3.min_papers rule. The embedding model is SciTBERT-2015-CI (no text after 2015).
 
 checklist:                    # stage 05: noun phrases that are rare in the early window and common in the late one
   min_words: 1               # single words are allowed, but only rare English words (single_word_max_zipf)
@@ -177,7 +196,7 @@ checklist:                    # stage 05: noun phrases that are rare in the earl
   single_word_max_zipf: 3.0   # a single word is kept only if its English Zipf frequency (wordfreq package,
                               # looked up in lower case, normalised form) is below this; checklist only
   early_abstracts: [1, 5]     # same as frequency.bands.rare
-  late_min_abstracts: 51      # more than 50 late abstracts, same as frequency.bands.common
+  late_min_abstracts: 31      # more than 30 late abstracts (stage 12 also reports phrases in more than 50 apart)
   late_min_options: [11, 21, 31, 51]   # the log also shows the checklist size for these cut-offs
   min_growth: 1.0             # the phrase's share of all abstracts must grow by more than this factor
   stopwords: stopwords.txt    # same list as bertopic.vectorizer.stop_words: no phrase may contain one
@@ -187,6 +206,9 @@ checklist:                    # stage 05: noun phrases that are rare in the earl
   last_word_tags: [NN, NNS, NNP, NNPS]                  # the last word must be a noun
   tagger_components: [tok2vec, tagger]   # parts of nlp.spacy_model loaded for tagging; the rest is left out
   fragment_min_share: 0.8     # drop a phrase if a longer checklist phrase covers this share of its late abstracts
+  boilerplate_context_words: 2   # words taken before and after a phrase's first mention in each late abstract
+  boilerplate_min_share: 0.30    # drop a phrase if this share or more of its late abstracts have exactly the
+                                 # same words around that mention (applied after the other filters)
   min_phrases_warning: 30     # warn when fewer phrases than this are left
 
 evaluate:                     # stage 12
@@ -200,3 +222,5 @@ evaluate:                     # stage 12
     "1": [1, 1]
     "2-5": [2, 5]
   bootstrap_samples: 2000       # for the 95% intervals
+  common_late_min_abstracts: 51   # results are also reported for only the checklist phrases in more than 50
+                                  # late abstracts (results_late_min51_<methods>.csv)

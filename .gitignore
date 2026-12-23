@@ -226,5 +226,8 @@ __marimo__/
 data/
 logs/
 
-# local model copies (tools/convert_scibert.py)
+# local model copies (only the archived KeyBERT code used one)
 models/
+
+# macOS folder settings
+.DS_Store

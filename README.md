@@ -16,7 +16,7 @@ mentions; it does not detect emergence or measure novelty, growth or coherence.
 | late | 2020-2025 | only counted, to see which phrases became common |
 
 1. Stage 05 counts phrases in both windows and keeps those that were rare early (1 to 5
-   abstracts) and common late (more than 50). This is the checklist. No method takes part.
+   abstracts) and common late (more than 30). This is the checklist. No method takes part.
 2. Every method extracts candidates from the early window only.
 3. Stage 12 measures how many checklist phrases each method had already listed.
 4. Stage 13 labels each checklist phrase by where B2 put its early papers (see below).
@@ -31,18 +31,20 @@ Methods
 |------|--------|--------|
 | B2 | standard BERTopic topic words: one model on all papers | 07_bertopic.py |
 | B3 | a new BERTopic model on the papers B2 left as outliers (topic -1) | 07_bertopic.py |
-| E1 | own method, not designed yet (placeholder) | 06_extract_own.py |
+| E1 | small groups of B2's outlier papers, linked in the original embedding space and named as B3 names its topics | 06_extract_own.py (runs after 07) |
 
 Stage 05 now builds the checklist. KeyBERT, the earlier BERTopic-plus-noun-phrases method
-and RAKE (B1) were dropped. Their scripts are kept in `archive/` (`05_extract_keybert.py`,
-`04_extract_rake.py` and its test), which pytest does not read (`pytest.ini`), and their old
-outputs are in `data/archive_old_methods/` (RAKE's in `rake_B1/`). The other scripts keep
-their numbers, so there is no stage 04.
+and RAKE (B1) were dropped. Their code is kept in `archive/`, which pytest does not read
+(`pytest.ini`), and their old outputs are in `data/archive_old_methods/` (RAKE's in
+`rake_B1/`). The other scripts keep their numbers, so there is no stage 04. The archived
+KeyBERT code (`05_extract_keybert.py`) needs a local SciBERT copy in
+`models/scibert_scivocab_uncased`, which was deleted; `archive/convert_scibert.py` would
+have to download and convert it again before that code could run.
 
 ### B2 and B3
 
-- B2 fits one BERTopic model on all papers. Its candidates are the top 10 words of
-  each topic, without the outlier topic -1. It uses BERTopic's default minimum topic
+- B2 fits one BERTopic model on all papers. Its candidates are the topic words of
+  each topic (see "Topic words" below), without the outlier topic -1. It uses BERTopic's default minimum topic
   size (`bertopic.b2.hdbscan.min_cluster_size: 10`, `min_samples: null`), but
   SciTBERT-2015-CI (`gebhart/scitbert-2015-ci`) is not BERTopic's default language model.
   It was trained only on text dated up to 2015 (Gebhart and Funk, 2026), so it has not
@@ -50,7 +52,7 @@ their numbers, so there is no stage 04.
 - B3 is adapted from Gîrbacia, Bădără, Pelican and Popovici (2026), who grouped their
   outliers again as a check. B3 sees only the papers B2 left in topic -1: their rows
   are taken from the cached embeddings and a new, separate model (new UMAP, HDBSCAN
-  and topic words) is fitted on them. Its candidates are the top 10 words of each new
+  and topic words) is fitted on them. Its candidates are the topic words of each new
   topic, again without topic -1. B3 is its own list and is never merged with B2. With
   fewer than `bertopic.b3.min_papers` (20) outlier papers, B3 is an empty list and the
   log shows a warning.
@@ -70,6 +72,34 @@ their numbers, so there is no stage 04.
   all four match.
   `--force` reruns the topic models but keeps valid embeddings; `--force-embeddings`
   also recomputes them.
+
+
+### Topic words (B2, B3, E1 and E1_random)
+
+All four use the same code (`src/topic_words.py` topic_words_of). For each topic or group:
+
+1. Take the top `bertopic.top_n_words` (30) n-grams by c-TF-IDF.
+2. Drop an n-gram when a longer n-gram of the same 30 contains it and accounts for at least
+   `bertopic.contained_min_share` (80%) of its occurrences in all papers given to that model
+   ("debris" is dropped when "space debris" holds 80% of its occurrences). Occurrences are
+   counted with the same word counter and the same text clean-up that BERTopic uses.
+3. Keep the first `bertopic.keep_words` (10) that remain, still in c-TF-IDF order.
+
+## Folder structure
+
+| Folder | Contents |
+|--------|----------|
+| `scripts/` | the pipeline stages, numbered in run order (01 to 13, no 04) |
+| `src/` | shared code used by the scripts (settings, input and output, text handling, checklist, matching, evaluation) |
+| `tests/` | pytest tests for the current code |
+| `notebooks/` | `explore_methods.ipynb`, which reads saved outputs and changes nothing |
+| `archive/` | dropped code (RAKE, KeyBERT, the SciBERT converter, an old copy of the notebook); not run, not tested |
+| `data/` | `raw/` downloads, `interim/` prepared data and method output, `processed/` cleaned lists and counts, `archive_old_methods/` (not in git) |
+| `outputs/tables/` | result tables from stages 05 and 10 to 13 |
+| `logs/` | one log per script run (not in git) |
+
+Settings are in `config.yaml`, the corpus in `topics.txt` and `keywords.txt`, the shared
+stopword list in `stopwords.txt`, and the OpenAlex email and key in `.env` (not in git).
 
 ## Setup
 
@@ -140,7 +170,7 @@ python scripts/02_prepare.py --window late
 python scripts/03_nlp.py                      # early window; the late one does not need it
 python scripts/05_checklist.py                # before any method
 python scripts/07_bertopic.py                 # B2 and B3
-python scripts/06_extract_own.py              # E1, once it exists
+python scripts/06_extract_own.py              # E1 and its random lists; needs stage 07
 python scripts/08_cleanup.py
 python scripts/09_mentions.py
 python scripts/10_frequency.py
@@ -150,15 +180,18 @@ python scripts/13_absorption.py               # after stage 08; does not need 09
 ```
 
 - Build the checklist on the full corpus (`sample_size: null`). In a small sample hardly any
-  phrase reaches 50 late abstracts, and "rare" does not mean the same.
+  phrase reaches 31 late abstracts, and "rare" does not mean the same.
 - Every script skips its work if its output already exists; add `--force` to redo it.
 - Stages 08 to 12 accept `--methods`, for example `--methods E1`, so a method can be
-  added later without rerunning the others.
-- Missing lists: with the default methods, only E1 (`methods.optional`) may be missing; it
-  is skipped with a log message. A missing B2 or B3 list stops the stage with an error
+  added later without rerunning the others. `E1_random` stands for E1's 20 random lists;
+  only stages 08 and 12 read them, and stages 09 to 11 leave them out.
+- Missing lists: with the default methods, only E1 and E1_random (`methods.optional`) may
+  be missing; they are skipped with a log message. A missing B2 or B3 list stops the stage with an error
   that names the file and the script to run. An empty B3 list is allowed and gives a
   warning. With `--methods`, only the selected methods are checked, and each must exist.
 - Each script logs its settings, row counts and running time to `logs/` and the console.
+- Stage 07 embeds on the device in `bertopic.device` (`cpu`, or `mps` on an Apple
+  silicon Mac) with `bertopic.batch_size` papers at a time.
 
 Tests: `pytest` (only `tests/` is read; `archive/` is not)
 
@@ -171,12 +204,13 @@ Tests: `pytest` (only `tests/` is read; `archive/` is not)
 | 03 nlp | sentences, word-form counts, abbreviation definitions in `data/interim/` |
 | 05 checklist | `data/interim/checklist_tags_<late run>.parquet` (+ .json; doc_id, one spaCy tag per word); `data/processed/checklist_<run>.parquet` (phrase, early_abstracts, late_abstracts, growth); `outputs/tables/checklist_<run>/` checklist.csv, dropped.csv (with reasons), sizes.csv (checklist size for other cut-offs) |
 | 06-07 extract | `data/interim/candidates_raw_<method>_<run>.parquet` (phrase, score) |
+| 06 E1 | `candidates_raw_E1_random_<01 to 20>_<run>.parquet`; `data/interim/e1_doc_groups_<run>.parquet` (doc_id, group, copy_of); `outputs/tables/e1_<run>/` groups.csv (group, size, distance, nearest_b2_topic, phrases, doc_ids, titles; distance for information only), k_sweep.csv (group sizes for k 2, 3, 5 and 10, with and without the minimum similarity), possible_copies.csv |
 | 07 BERTopic (B2, B3) | `data/interim/bertopic_doc_topics_<B2 or B3>_<run>.parquet` (doc_id, topic), `bertopic_topic_words_<B2 or B3>_<run>.parquet` (topic, rank, phrase, weight), `embeddings_<run>.npy` and `.json` |
 | 08 clean-up | `data/processed/candidates_clean_<method>_<run>.parquet` (phrase, score, n_variants) |
 | 09 mentions | `data/processed/mentions_<method>_<run>.parquet` (phrase, doc_id, sentence_index, period, section (title or abstract), start_char, end_char, matched_text, method) |
 | 10 frequency | `data/processed/frequency_<method>_<run>.parquet`, `outputs/tables/frequency_bands_<run>.csv` |
 | 11 compare | `outputs/tables/compare_<run>/` Jaccard tables and unique phrases per list size |
-| 12 evaluate | `outputs/tables/evaluate_<run>/` results, results_by_early_count, loose (loose match), phrases (which method lists which checklist phrase, exactly and loosely) |
+| 12 evaluate | `outputs/tables/evaluate_<run>/` results, results_by_early_count, loose (loose match), phrases (which method lists which checklist phrase, exactly and loosely), results_random_lists (each random list), results_late_min51 (only checklist phrases in more than 50 late abstracts) |
 | 13 absorption | `outputs/tables/absorption_<run>/` phrases.csv (one row per checklist phrase: label, early paper ids, their B2 topics and topic sizes, in_B3, B2_loose), labels.csv, outliers.csv |
 
 `<run>` is the window plus the sample or `full`, for example `early_full`.
@@ -209,16 +243,27 @@ Tests: `pytest` (only `tests/` is read; `archive/` is not)
   never to a method's list.
 - Dropped: common single words (reason "common English word"), phrases that fail the shared
   phrase filter, and pieces of longer checklist phrases (a single word can be such a piece).
-  Every dropped phrase and its reason is in dropped.csv. Settle these settings before looking
+  After these filters, the boilerplate rule: for each phrase, the 2 words before and the 2
+  words after its first mention in each late abstract are taken
+  (`checklist.boilerplate_context_words`), and the phrase is dropped when
+  `checklist.boilerplate_min_share` (30%) or more of its late abstracts have exactly the
+  same words around it (reason "boilerplate", with those words). The words are compared in
+  their normalised form. Every dropped phrase and its reason is in dropped.csv. Settle these settings before looking
   at any method's result.
 - There are no handwritten word lists of general academic wording. The grammar rule already
   excludes unfinished phrases ("results show", "satellite based"), and general wording is
   expected to appear in more than 5 early abstracts, so the early limit removes it.
 - The main result is `share_found`: the share of the checklist that a method lists by exact
-  match (equal match keys).
+  match (equal match keys). The checklist needs more than 30 late abstracts
+  (`checklist.late_min_abstracts: 31`); stage 12 also writes the results for only the
+  phrases in more than 50 late abstracts (`evaluate.common_late_min_abstracts: 51`) to
+  `results_late_min51_<methods>.csv`.
 - B2 and B3 are used whole, because BERTopic ranks words within a topic and not across
-  topics. E1 is cut to the size of B2 and to the size of B3, and is also reported at
-  `evaluate.extra_list_sizes`. Rows named 'whole list' have different sizes and must not be
+  topics. E1 and each random list are cut to the size of B2 and to the size of B3, and are
+  also reported at `evaluate.extra_list_sizes`. A list shorter than B2's or B3's size is
+  used whole, with a warning; `phrases_in_list` shows its actual size next to
+  `target_size`. The 20 random lists appear as one row per size (method `E1_random`):
+  their mean, the standard deviation (columns ending in `_sd`) and the number of lists. Rows named 'whole list' have different sizes and must not be
   compared with each other.
 - When a cut falls inside a group of phrases with the same score, the average over all ways
   of breaking the tie is reported.
@@ -281,19 +326,61 @@ These settings change what a method can find and should be stated with any resul
 
 - The shared `stopwords.txt` for B2, B3 and the checklist.
 - `windows`, and everything under `checklist` and `evaluate`.
-- `bertopic.embedding_model` (SciTBERT-2015-CI), `bertopic.top_n_words` (10) and the word
+- `bertopic.embedding_model` (SciTBERT-2015-CI), `bertopic.top_n_words` (30),
+  `bertopic.contained_min_share` (0.8), `bertopic.keep_words` (10) and the word
   counter (`bertopic.vectorizer`) for B2 and B3.
 - `bertopic.b2.hdbscan` (min_cluster_size 10, min_samples null) for B2.
 - `bertopic.b3.hdbscan` (min_cluster_size 5, min_samples 1) and `bertopic.b3.min_papers`
   (20) for B3.
+- `own_method` for E1: `k` (3; the k = 5 run is kept in `data/archive_k5_run/`), `similarity_percentile` (95), `random_pairs`, the seeds and
+  `random_seeds` (20 random lists).
 
-## Adding E1 later
+## E1 (stage 06)
 
-1. Write `extract_candidates` in `src/own_method.py` (the interface is described there).
-2. `python scripts/06_extract_own.py`
-3. `python scripts/08_cleanup.py --methods E1`, then 09 and 10 with `--methods E1`.
-4. `python scripts/11_compare.py` and `python scripts/12_evaluate.py` (E1 is in
-   `methods.default` and is included once its list exists).
+E1 looks for small groups of papers among the ones B2 left as outliers. B3 regroups the
+same papers with UMAP and HDBSCAN; E1 links papers that are near each other in the
+original embedding space. It needs B2's results, so stage 06 runs after stage 07.
+
+1. Papers: the early-window papers B2 put in topic -1, the same set B3 receives. A missing
+   B2 file stops the stage with an error.
+2. Embeddings: their cached SciTBERT embeddings, matched by paper id and scaled to length 1.
+3. Copies: two papers are copies only if both title and abstract match after lowercasing
+   and removing punctuation. One is kept; the log shows how many were removed. Papers with
+   the same title and a missing abstract are not merged and are listed in
+   `possible_copies.csv`. In `e1_doc_groups`, a removed copy gets the group of the kept
+   paper, but it does not count in group sizes, centres or phrases.
+4. Links: two papers are linked when each is among the other's `own_method.k` (3) nearest
+   papers by cosine similarity and their similarity is at least the 95th percentile of
+   the similarity between random pairs of different outlier papers (100,000 pairs, or
+   all pairs when there are fewer; fixed seed; the value is in the log).
+5. Groups: papers connected through links, directly or through other papers, form one
+   group of 2 or more papers; other papers get -1. A warning is logged when the largest
+   group holds more than 10% of the outlier papers; it is not split.
+6. Names: as B3 names its topics (same text, vectoriser, c-TF-IDF weighting and topic-word
+   rule, see "Topic words"), by giving BERTopic the groups as fixed labels (no UMAP, no HDBSCAN). The
+   shared code is in `src/topic_words.py`.
+7. Ranked list, round by round: the first topic word (highest c-TF-IDF) of every group,
+   then the second of every group, and so on. Within a round, phrases are sorted by
+   c-TF-IDF weight. A phrase that appears more than once keeps its first position.
+8. Distance, for information only: `groups.csv` shows the cosine distance from each
+   group's centre to the nearest B2 topic centre (a centre is the average of the length-1
+   embeddings of its papers; B2's topic -1 is left out). It does not change the order.
+9. Random comparison (`E1_random`): the same number of groups with the same sizes, papers
+   drawn at random from the outlier papers (each at most once), named and ordered as
+   above, once for each of 20 seeds. Stage 12 scores each list and reports their mean and
+   standard deviation.
+
+With fewer than `bertopic.b3.min_papers` (20) outlier papers, E1 and the random lists are
+empty and the log shows a warning, as for B3.
+
+```
+python scripts/06_extract_own.py
+python scripts/08_cleanup.py                     # E1 and the random lists (default methods)
+python scripts/09_mentions.py --methods E1
+python scripts/10_frequency.py --methods E1
+python scripts/11_compare.py
+python scripts/12_evaluate.py
+```
 
 E1 may use only the early window, and no model trained on text after 2015. E1 must not
 select phrases with the checklist's noun phrase rule (adjectives and nouns ending in a
