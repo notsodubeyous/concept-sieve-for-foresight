@@ -1,8 +1,11 @@
 # concept-sieve
 
-Candidate extraction from the titles and abstracts of scientific papers on space. The project asks whether
-candidate extraction methods retain rare concepts in the scientific literature on
-space better than topic modelling. It only produces candidate phrases and their
+Candidate extraction from the titles and abstracts of scientific papers on space.
+
+Hypothesis: topic modelling absorbs rare concepts that later grow. The project compares
+standard BERTopic (B2), BERTopic on B2's outlier papers (B3) and an own method (E1) on how
+many rare early concepts that later became common each one lists, and checks where B2
+puts the concepts it misses (stage 13). It only produces candidate phrases and their
 mentions; it does not detect emergence or measure novelty, growth or coherence.
 
 ## Design: two windows
@@ -16,6 +19,7 @@ mentions; it does not detect emergence or measure novelty, growth or coherence.
    abstracts) and common late (more than 50). This is the checklist. No method takes part.
 2. Every method extracts candidates from the early window only.
 3. Stage 12 measures how many checklist phrases each method had already listed.
+4. Stage 13 labels each checklist phrase by where B2 put its early papers (see below).
 
 2016-2019 is not used. The windows are set under `windows` in config.yaml, and every file
 name starts with its window (`works_early_full.parquet`). Files from before this design
@@ -25,13 +29,15 @@ Methods
 
 | Code | Method | Script |
 |------|--------|--------|
-| B1 | plain RAKE (Rapid Automatic Keyword Extraction) | 04_extract_rake.py |
 | B2 | standard BERTopic topic words: one model on all papers | 07_bertopic.py |
 | B3 | a new BERTopic model on the papers B2 left as outliers (topic -1) | 07_bertopic.py |
 | E1 | own method, not designed yet (placeholder) | 06_extract_own.py |
 
-Stage 05 now builds the checklist. KeyBERT and the earlier BERTopic-plus-noun-phrases
-method were dropped, and the old KeyBERT stage 05 is kept in `archive/`.
+Stage 05 now builds the checklist. KeyBERT, the earlier BERTopic-plus-noun-phrases method
+and RAKE (B1) were dropped. Their scripts are kept in `archive/` (`05_extract_keybert.py`,
+`04_extract_rake.py` and its test), which pytest does not read (`pytest.ini`), and their old
+outputs are in `data/archive_old_methods/` (RAKE's in `rake_B1/`). The other scripts keep
+their numbers, so there is no stage 04.
 
 ### B2 and B3
 
@@ -133,13 +139,14 @@ python scripts/02_prepare.py --window early
 python scripts/02_prepare.py --window late
 python scripts/03_nlp.py                      # early window; the late one does not need it
 python scripts/05_checklist.py                # before any method
-python scripts/04_extract_rake.py
-python scripts/07_bertopic.py
+python scripts/07_bertopic.py                 # B2 and B3
+python scripts/06_extract_own.py              # E1, once it exists
 python scripts/08_cleanup.py
 python scripts/09_mentions.py
 python scripts/10_frequency.py
 python scripts/11_compare.py
 python scripts/12_evaluate.py
+python scripts/13_absorption.py               # after stage 08; does not need 09 to 12
 ```
 
 - Build the checklist on the full corpus (`sample_size: null`). In a small sample hardly any
@@ -147,9 +154,13 @@ python scripts/12_evaluate.py
 - Every script skips its work if its output already exists; add `--force` to redo it.
 - Stages 08 to 12 accept `--methods`, for example `--methods E1`, so a method can be
   added later without rerunning the others.
+- Missing lists: with the default methods, only E1 (`methods.optional`) may be missing; it
+  is skipped with a log message. A missing B2 or B3 list stops the stage with an error
+  that names the file and the script to run. An empty B3 list is allowed and gives a
+  warning. With `--methods`, only the selected methods are checked, and each must exist.
 - Each script logs its settings, row counts and running time to `logs/` and the console.
 
-Tests: `pytest tests`
+Tests: `pytest` (only `tests/` is read; `archive/` is not)
 
 ## Stages and outputs
 
@@ -159,14 +170,14 @@ Tests: `pytest tests`
 | 02 prepare | `data/interim/works_<run>.parquet` (English works only, `text.language_filter`; counts per excluded document type are logged, `document_types`) id, title, year, period, abstract, text (title + ". " + abstract when `text.use_title` is true, with LaTeX, URLs, email addresses and "%%%%" section separators replaced by spaces and dashes turned into hyphens; same length as text_original), text_original, abstract_start (offset of the abstract in text), title_recased (ALL CAPS and Title Case titles recased for spaCy only, see `src/recase.py`), topics, referenced works, found_by, matched_keywords |
 | 03 nlp | sentences, word-form counts, abbreviation definitions in `data/interim/` |
 | 05 checklist | `data/interim/checklist_tags_<late run>.parquet` (+ .json; doc_id, one spaCy tag per word); `data/processed/checklist_<run>.parquet` (phrase, early_abstracts, late_abstracts, growth); `outputs/tables/checklist_<run>/` checklist.csv, dropped.csv (with reasons), sizes.csv (checklist size for other cut-offs) |
-| 04 RAKE (B1) | `data/interim/doc_candidates_B1_<run>.parquet` (doc_id, phrase, score), the only per-document candidate file |
-| 04-07 extract | `data/interim/candidates_raw_<method>_<run>.parquet` (phrase, score) |
+| 06-07 extract | `data/interim/candidates_raw_<method>_<run>.parquet` (phrase, score) |
 | 07 BERTopic (B2, B3) | `data/interim/bertopic_doc_topics_<B2 or B3>_<run>.parquet` (doc_id, topic), `bertopic_topic_words_<B2 or B3>_<run>.parquet` (topic, rank, phrase, weight), `embeddings_<run>.npy` and `.json` |
 | 08 clean-up | `data/processed/candidates_clean_<method>_<run>.parquet` (phrase, score, n_variants) |
 | 09 mentions | `data/processed/mentions_<method>_<run>.parquet` (phrase, doc_id, sentence_index, period, section (title or abstract), start_char, end_char, matched_text, method) |
 | 10 frequency | `data/processed/frequency_<method>_<run>.parquet`, `outputs/tables/frequency_bands_<run>.csv` |
 | 11 compare | `outputs/tables/compare_<run>/` Jaccard tables and unique phrases per list size |
-| 12 evaluate | `outputs/tables/evaluate_<run>/` results, results_by_early_count, phrases (which method lists which checklist phrase) |
+| 12 evaluate | `outputs/tables/evaluate_<run>/` results, results_by_early_count, loose (loose match), phrases (which method lists which checklist phrase, exactly and loosely) |
+| 13 absorption | `outputs/tables/absorption_<run>/` phrases.csv (one row per checklist phrase: label, early paper ids, their B2 topics and topic sizes, in_B3, B2_loose), labels.csv, outliers.csv |
 
 `<run>` is the window plus the sample or `full`, for example `early_full`.
 
@@ -178,7 +189,7 @@ Tests: `pytest tests`
   and Katz (1995) without their pattern for prepositions. Every part of a longer run that
   fits is collected ("active debris removal" also gives "debris removal", "active debris",
   "debris" and "removal"). No phrase holds a word from `stopwords.txt`, crosses punctuation or
-  crosses from title to abstract. RAKE, BERTopic's word counter and the checklist use this
+  crosses from title to abstract. BERTopic's word counter and the checklist use this
   same stopword list.
 - Only step 1 (collecting phrases from the late papers) uses the tags. Counting in both
   windows works as before. Each late paper is tagged once with `nlp.spacy_model`, with the
@@ -203,34 +214,55 @@ Tests: `pytest tests`
 - There are no handwritten word lists of general academic wording. The grammar rule already
   excludes unfinished phrases ("results show", "satellite based"), and general wording is
   expected to appear in more than 5 early abstracts, so the early limit removes it.
-- The main result is `share_found`: the share of the checklist that a method lists.
+- The main result is `share_found`: the share of the checklist that a method lists by exact
+  match (equal match keys).
 - B2 and B3 are used whole, because BERTopic ranks words within a topic and not across
-  topics. B1 and E1 are cut to the size of B2 and to the size of B3. Rows named
-  'whole list' have different sizes and must not be compared with each other.
-- Many RAKE phrases share a score. When the cut falls inside such a group, the average over
-  all ways of breaking the tie is reported.
+  topics. E1 is cut to the size of B2 and to the size of B3, and is also reported at
+  `evaluate.extra_list_sizes`. Rows named 'whole list' have different sizes and must not be
+  compared with each other.
+- When a cut falls inside a group of phrases with the same score, the average over all ways
+  of breaking the tie is reported.
+- Loose match, reported next to the exact match (`loose_<methods>.csv`). A checklist phrase
+  counts if (a) it matches exactly, (b) its words appear together and in order inside a
+  longer listed phrase ("light pollution" inside "satellite light pollution"), or (c), for
+  B2 and B3 only (`evaluate.loose_match_topic_methods`), all its words appear among the words
+  of one topic's top words. Whole normalised words are compared, so "ion" does not match
+  "ionosphere"; topic words are normalised as in stage 08. Each phrase is counted once, in
+  the order a, b, c, and the table shows how many come from each (`from_exact`,
+  `from_inside`, `from_topic`), because E1 cannot use (c). Match (c) is generous: the words
+  may come from different phrases of the same topic, so it is an upper estimate. Results are
+  split into single words and phrases of two or more words (`evaluate.word_groups`). For a cut list, a phrase
+  tied at the cut takes the largest of its chances from a, b and c, which makes the loose
+  value a cautious estimate; this affects only lists that are cut, so never B2 or B3.
+
+## Absorption check (stage 13)
+
+Run after stage 08. For each checklist phrase, stage 13 finds the early papers that contain
+it, with the same counting code as stage 05 (the count must equal `early_abstracts`, or the
+stage stops with an error), and the B2 topic of each paper. Each phrase gets exactly one
+label:
+
+| Label | Definition |
+|-------|------------|
+| kept | the phrase is in B2's list (exact match, as in stage 12) |
+| absorbed | not kept, and all its early papers are in B2 topics |
+| set aside | not kept, and all its early papers are B2 outliers (topic -1) |
+| mixed | not kept, with papers in both |
+
+For every phrase that is not kept it records whether B3 lists it, and for every phrase
+whether B2 has it by loose match. `labels.csv` gives the number and share of phrases per
+label; `outliers.csv` gives the share of all early papers that are B2 outliers, as a point
+of comparison. Only saved topic assignments, topic words and cleaned lists are read:
+BERTopic is not run again. No method reads this stage's output or the checklist.
 - Limits: the checklist covers only phrases that became common, some of them are ordinary
   expressions and not concepts, and the result says nothing about how many poor phrases a
   method lists. Tagging errors can add or lose phrases. Phrases with a participle, such as
   "distributed aperture", may be missed. Some general noun phrases may remain. Concepts that are also everyday words (such as "congestion") are missed.
   Issues without a fixed phrase cannot be found. Phrases with a number word, such as
   "three body problem" and "first light", are missed because number words are stopwords.
-  Some RAKE phrases have more than 4 words after clean-up, because RAKE counts a
-  hyphenated word as one word; these cannot match the checklist.
 
 ## Known properties of the methods
 
-- B1 (RAKE) favours long phrases. A phrase's score is the sum of its word scores
-  (degree divided by frequency within the document), so a four-word phrase that
-  occurs once usually beats a shorter one, and many phrases share the top score
-  (with `rake.max_words` 4 the maximum is 16). This is how RAKE is defined and is
-  left unchanged. Word scores are computed from all word runs of a document,
-  including runs longer than `rake.max_words`, which only limits which runs
-  become candidates.
-- B1 keeps hyphenated words whole during extraction ('low-ionization' is one
-  word), so a hyphen never cuts a phrase. Word runs longer than `rake.max_words`
-  are dropped, not cut. Hyphens become spaces only in stage 08, as for every
-  other method.
 - Ties in every ranking (each method's candidate list, the clean-up and the
   comparison) are broken in a random order drawn with `project.seed`, not
   alphabetically (`src/text.py`, `rank_phrases`).
@@ -247,7 +279,7 @@ Tests: `pytest tests`
 
 These settings change what a method can find and should be stated with any result:
 
-- `rake.max_words` (4) and the shared `stopwords.txt` for B1, B2, B3 and the checklist.
+- The shared `stopwords.txt` for B2, B3 and the checklist.
 - `windows`, and everything under `checklist` and `evaluate`.
 - `bertopic.embedding_model` (SciTBERT-2015-CI), `bertopic.top_n_words` (10) and the word
   counter (`bertopic.vectorizer`) for B2 and B3.
@@ -260,9 +292,8 @@ These settings change what a method can find and should be stated with any resul
 1. Write `extract_candidates` in `src/own_method.py` (the interface is described there).
 2. `python scripts/06_extract_own.py`
 3. `python scripts/08_cleanup.py --methods E1`, then 09 and 10 with `--methods E1`.
-4. `python scripts/11_compare.py --methods B1 B2 B3 E1`
-5. `python scripts/12_evaluate.py --methods B1 B2 B3 E1`
-6. Add E1 to `methods.default` in config.yaml.
+4. `python scripts/11_compare.py` and `python scripts/12_evaluate.py` (E1 is in
+   `methods.default` and is included once its list exists).
 
 E1 may use only the early window, and no model trained on text after 2015. E1 must not
 select phrases with the checklist's noun phrase rule (adjectives and nouns ending in a

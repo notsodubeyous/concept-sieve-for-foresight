@@ -171,9 +171,8 @@ def test_windows_have_their_own_file_names_and_years():
     assert stage.data_file(early, "interim", "works") != stage.data_file(late, "interim", "works")
 
 
-def test_every_checklist_phrase_length_is_possible_for_all_methods():
+def test_every_checklist_phrase_length_is_possible_for_bertopic():
     longest = CONFIG["checklist"]["max_words"]
-    assert CONFIG["rake"]["max_words"] >= longest
     assert CONFIG["bertopic"]["vectorizer"]["ngram_range"][1] >= longest
 
 
@@ -198,21 +197,22 @@ def test_single_word_that_is_a_piece_of_a_longer_phrase_is_dropped():
     assert reasons == ["part of: exomoon candidate", None]
 
 
-def test_rake_bertopic_and_checklist_share_stopwords_txt():
-    assert CONFIG["rake"]["stopwords"] == CONFIG["bertopic"]["vectorizer"]["stop_words"] \
-        == CONFIG["checklist"]["stopwords"] == "stopwords.txt"
+def test_bertopic_and_checklist_share_stopwords_txt():
+    assert CONFIG["bertopic"]["vectorizer"]["stop_words"] == CONFIG["checklist"]["stopwords"] == "stopwords.txt"
     assert "the" in STOPWORDS and "using" in STOPWORDS
     for word in ("system", "thin", "de", "re", "co", "un", "ca"):
         assert word not in STOPWORDS, word
     for word in ("well", "one", "three", "first"):
         assert word in STOPWORDS, word
 
-    rake = load_stage("rake_stage", "04_extract_rake.py")
-    scores, _ = rake.rake_scores_for_document(["The solar system and the thin film"], CONFIG["rake"],
-                                              load_stopwords(CONFIG["rake"]["stopwords"]))
-    assert {"solar system", "thin film"} <= {phrase.lower() for phrase in scores}
-
     bertopic = load_stage("bertopic_stage_for_checklist", "07_bertopic.py")
     vectorizer = bertopic.make_vectorizer(CONFIG["bertopic"]).fit(["The solar system and the thin film"])
     vocabulary = set(vectorizer.get_feature_names_out())
     assert {"solar system", "thin film"} <= vocabulary and not any("the" in term.split() for term in vocabulary)
+
+
+def test_no_method_reads_the_checklist_or_the_absorption_output():
+    for script in ("06_extract_own.py", "07_bertopic.py", "08_cleanup.py"):
+        text = (ROOT / "scripts" / script).read_text()
+        assert "checklist" not in text and "absorption" not in text, script
+    assert "checklist" not in (ROOT / "src" / "own_method.py").read_text()

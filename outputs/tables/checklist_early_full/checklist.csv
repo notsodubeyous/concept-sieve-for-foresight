@@ -1,0 +1,316 @@
+phrase,early_abstracts,late_abstracts,growth
+video presentation,2,1078,375.08
+routine data,5,936,130.27
+minor planet electronic circular,2,935,325.33
+division f,2,933,324.63
+starlink,1,714,496.86
+mega constellation,1,683,475.29
+learning model,5,682,94.92
+short term memory,3,633,146.83
+learning approach,3,474,109.95
+space air ground integrated,1,377,262.35
+air ground integrated network,1,362,251.91
+jezero crater,3,360,83.51
+machine learning model,1,341,237.30
+random forest,4,286,49.76
+additional topics,1,285,198.33
+sagin,3,271,62.86
+fifth generation,1,270,187.89
+markov decision process,3,244,56.60
+machine learning method,4,234,40.71
+sum rate,5,214,29.78
+5g network,1,210,146.14
+joint optimization,4,204,35.49
+OneWeb,1,200,139.18
+machine learning approach,3,195,45.23
+neuro ocular,1,194,135.00
+terrestrial integrated network,2,192,66.80
+detection accuracy,5,185,25.75
+adversarial,3,182,42.22
+policy optimization,1,179,124.56
+face challenge,3,177,41.06
+switchbacks,2,171,59.50
+NGSO,2,166,57.76
+satellite terrestrial integrated,3,164,38.04
+space sustainability,5,162,22.55
+double asteroid redirection test,5,161,22.41
+radio access,4,159,27.66
+space domain awareness,5,155,21.57
+DNN,2,153,53.24
+space force,5,153,21.29
+stochastic geometry,3,150,34.79
+generation partnership project,5,142,19.76
+integrated satellite terrestrial network,4,141,24.53
+SuperCam,2,136,47.32
+very low earth orbit,3,133,30.85
+earth orbit satellite network,3,130,30.15
+orchestration,3,126,29.23
+MMS observation,3,125,29.00
+3rd generation,5,124,17.26
+MMX,1,124,86.29
+DART impact,5,123,17.12
+aerosp med hum perform,2,123,42.80
+large scale satellite,3,123,28.53
+radio access network,3,121,28.07
+extensive experiment,5,117,16.28
+factor graph,3,116,26.91
+seamless coverage,5,115,16.01
+sequential convex,4,115,20.01
+reinforcement learning algorithm,3,114,26.44
+coverage probability,4,113,19.66
+raspberry pi,2,113,39.32
+VLEO,2,112,38.97
+ionospheric connection explorer,3,111,25.75
+convex approximation,1,110,76.55
+massive MIMO,1,109,75.85
+lunar navigation,2,108,37.58
+task completion,1,108,75.16
+borisov,3,107,24.82
+CSE,4,104,18.09
+DFMC,1,104,72.37
+interference management,3,104,24.12
+transfer learning,2,104,36.19
+frequent handover,4,103,17.92
+high accuracy service,3,103,23.89
+12u CubeSat,2,102,35.49
+low latency communication,1,102,70.98
+service continuity,5,102,14.20
+hyperparameters,2,101,35.14
+reward function,3,99,22.96
+GNS time series,4,98,17.05
+board solar orbiter,5,98,13.64
+network function,3,98,22.73
+resource allocation algorithm,5,97,13.50
+gru,1,96,66.80
+interpretability,3,96,22.27
+mixed integer linear,2,96,33.40
+model training,2,96,33.40
+switchback,2,96,33.40
+global internet,3,95,22.04
+interstellar comet,4,94,16.35
+rapid advancement,5,94,13.08
+smartphone GNS,3,93,21.57
+dual frequency multi,5,92,12.80
+sustainable development goal,2,91,31.66
+GNS PWV,4,90,15.66
+earth orbit satellite constellation,3,90,20.88
+orbit satellite communication,3,90,20.88
+resource allocation strategy,4,90,15.66
+stin,5,89,12.39
+ubiquitous coverage,4,89,15.48
+GNS TEC,4,88,15.31
+multi agent reinforcement learning,3,88,20.41
+sequential convex programming,4,88,15.31
+hyperparameter,1,87,60.54
+PubMed,3,86,19.95
+classification model,4,86,14.96
+space ecosystem,3,86,19.95
+research gap,2,85,29.58
+horizon telescope,5,84,11.69
+network condition,5,84,11.69
+zwicky transient facility,3,84,19.48
+maximization problem,2,83,28.88
+training process,4,83,14.44
+handover strategy,5,82,11.41
+lunar payload,1,82,57.06
+magnetospheric multiscale spacecraft,1,82,57.06
+payload service,2,82,28.53
+task execution,5,82,11.41
+computing network,2,81,28.18
+internet connectivity,5,81,11.27
+mixed integer nonlinear programming,2,81,28.18
+test dataset,5,81,11.27
+XML version,1,80,55.67
+detection model,5,80,11.13
+goode,1,80,55.67
+paper delve,1,80,55.67
+pearson correlation coefficient,3,80,18.56
+computing service,1,79,54.97
+hayabusa2 spacecraft,4,79,13.74
+elon musk,5,78,10.86
+BeiDou global,4,77,13.40
+end latency,1,77,53.58
+galileo high accuracy service,1,77,53.58
+k mean clustering,4,77,13.40
+memory network,4,77,13.40
+orbit update,4,77,13.40
+supervised machine learning,1,77,53.58
+insight lander,4,76,13.22
+non convex problem,4,76,13.22
+spoofing scenario,1,76,52.89
+walker delta,1,76,52.89
+convex problem,4,75,13.05
+fuel efficiency,5,75,10.44
+mixed integer linear programming,2,75,26.10
+satellite connectivity,3,75,17.40
+smart city,2,75,26.10
+25th solar cycle,1,74,51.50
+benchmark algorithm,1,74,51.50
+network environment,5,74,10.30
+service demand,2,74,25.75
+large scale low,1,73,50.80
+link failure,2,73,25.40
+new space economy,1,73,50.80
+python package,3,73,16.93
+service navigation,1,73,50.80
+world observatory,2,73,25.40
+zenodo,1,72,50.10
+average root mean square,2,71,24.70
+china seismo electromagnetic satellite,2,71,24.70
+gravitational wave detection,5,71,9.88
+hop count,1,71,49.41
+training time,4,71,12.35
+NGSO satellite,2,70,24.36
+computation resource,5,70,9.74
+satellite pose,3,70,16.24
+IOT application,1,69,48.02
+free space optical,3,69,16.01
+lunar communication,5,69,9.60
+neural network architecture,1,69,48.02
+phosphine,5,69,9.60
+space terrestrial,2,69,24.01
+PPK,5,68,9.46
+new space era,2,68,23.66
+performance function,4,68,11.83
+security risk,1,68,47.32
+ITRF2014,1,67,46.62
+RT PPP,5,67,9.32
+china space station,2,67,23.31
+low delay,4,67,11.66
+underserved area,2,67,23.31
+TDCP,3,66,15.31
+completion rate,3,66,15.31
+learning process,3,66,15.31
+lower latency,3,66,15.31
+satellite mobility,4,66,11.48
+spectroscopy mission,5,66,9.19
+5g system,2,65,22.62
+EHT,4,65,11.31
+MIGHTI,4,65,11.31
+cross domain,4,65,11.31
+crucial insight,3,65,15.08
+cyber threat,3,65,15.08
+evaluation metrics,5,65,9.05
+extreme gradient,3,65,15.08
+higher requirement,5,65,9.05
+scale constellation,1,65,45.23
+GRACE fo,4,64,11.13
+MILP,1,64,44.54
+chang e 5 mission,1,64,44.54
+communication constellation,5,64,8.91
+input feature,1,64,44.54
+network state,2,64,22.27
+overall network,4,64,11.13
+communication efficiency,2,63,21.92
+formulated problem,5,63,8.77
+gaussian process regression,2,63,21.92
+meeting issue,1,63,43.84
+near sun solar wind,1,63,43.84
+oxia planum,1,63,43.84
+promising direction,5,63,8.77
+unsupervised machine learning,1,63,43.84
+comparative experiment,5,62,8.63
+didymos system,3,62,14.38
+learning network,1,62,43.14
+raw GNS measurement,1,62,43.14
+u direction,1,62,43.14
+wide area coverage,4,62,10.79
+augmented reality,4,61,10.61
+machine type communication,1,61,42.45
+multi GNS PPP,3,61,14.15
+network congestion,4,61,10.61
+non convex optimization problem,4,61,10.61
+smallsat mission,4,61,10.61
+total electron content index,1,61,42.45
+AI model,1,60,41.75
+average improvement,3,60,13.92
+evaluation model,4,60,10.44
+great power,4,60,10.44
+lunar infrastructure,4,60,10.44
+novel insight,5,60,8.35
+partial ambiguity resolution,3,60,13.92
+ASO s,3,59,13.69
+active region patch,4,59,10.26
+multiscale observation,1,59,41.06
+software defined network,2,59,20.53
+MAPE,1,58,40.36
+ionosphere link,1,58,40.36
+low earth orbit constellation,4,58,10.09
+resource efficiency,3,58,13.45
+seamless global coverage,2,58,20.18
+task processing,2,58,20.18
+time frequency space,1,58,40.36
+BeiDou global navigation satellite,1,57,39.67
+SDG,5,57,7.93
+UAP,2,57,19.83
+VLBI global observing system,1,57,39.67
+orthogonal time,1,57,39.67
+sub meter level,5,57,7.93
+ELFIN,1,56,38.97
+complex space environment,5,56,7.79
+debris management,4,56,9.74
+foreshock transient,2,56,19.48
+ground base station,4,56,9.74
+magnetosheath jet,2,56,19.48
+multi GNS observation,5,56,7.79
+satellite terrestrial communication,3,56,12.99
+secondary data,1,56,38.97
+CubeSat nanosatellite,3,55,12.76
+completion time,5,55,7.65
+data science,1,55,38.27
+earth orbit satellite communication,2,55,19.14
+integrated sensing,1,55,38.27
+multiple LEO,5,55,7.65
+open challenge,3,55,12.76
+pathophysiology,4,55,9.57
+spoofing test,1,55,38.27
+start ups,5,55,7.65
+ISAM,1,54,37.58
+SPIRE global,1,54,37.58
+ZTF,3,54,12.53
+attack detection,3,54,12.53
+autonomous decision,5,54,7.52
+computing task,3,54,12.53
+dynamic beam,3,54,12.53
+kinematic experiment,2,54,18.79
+lamb wave,1,54,37.58
+multi dimensional resource,1,54,37.58
+predictive accuracy,3,54,12.53
+predictive performance,4,54,9.39
+research status,5,54,7.52
+satellite task,5,54,7.52
+TEXBAT,1,53,36.88
+comparative simulation,4,53,9.22
+complex urban environment,2,53,18.44
+convexity,5,53,7.38
+dimensionality reduction,3,53,12.29
+efficient resource allocation,3,53,12.29
+handover decision,1,53,36.88
+position root,1,53,36.88
+terrestrial satellite network,2,53,18.44
+von kármán,5,53,7.38
+TVAC,2,52,18.09
+apai,1,52,36.19
+b2a signal,1,52,36.19
+barrier function,5,52,7.24
+communication overhead,5,52,7.24
+dynamic network topology,3,52,12.06
+encoder decoder,1,52,36.19
+environmental dynamics,2,52,18.09
+mean absolute percentage error,3,52,12.06
+mohe,3,52,12.06
+multi beam LEO,1,52,36.19
+network access,4,52,9.05
+scalable solution,1,52,36.19
+shapley,3,52,12.06
+stochastic optimization,1,52,36.19
+cislunar orbit,3,51,11.83
+defense strategy,4,51,8.87
+generalization capability,1,51,35.49
+global security,5,51,7.10
+insight landing site,1,51,35.49
+orbital constellation,2,51,17.75
+pose estimation method,4,51,8.87
+power allocation problem,4,51,8.87
+strong agreement,5,51,7.10
+superior accuracy,2,51,17.75

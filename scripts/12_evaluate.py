@@ -6,9 +6,9 @@ checklist that a method's cleaned list contains (recall).
 
 List sizes: a longer list finds more by its size alone, so lists are compared at equal
 size. The lists of evaluate.full_list_methods (B2 and B3) are used whole, because
-BERTopic ranks words within a topic and not across topics. The other methods are cut to
-the size of each of them, and are also compared with each other at
-evaluate.extra_list_sizes. The whole list of every method is also reported; those rows
+BERTopic ranks words within a topic and not across topics. E1 is cut to the size of each
+of them, and is also reported at evaluate.extra_list_sizes. A missing E1 list is skipped
+with a log message; a missing B2 or B3 list stops the stage. The whole list of every method is also reported; those rows
 have different sizes and must not be compared with each other.
 
 Two phrases are the same when their match keys are equal (src/normalise.py): case,
@@ -16,13 +16,25 @@ singular and plural, hyphens and spacing make no difference. A part of a phrase 
 not count. When the cut falls between candidates with the same score, the average over
 all ways of breaking the tie is used, so 'found' can be a decimal number.
 
+Loose match (reported next to the exact match, which stays the main result): a checklist
+phrase also counts when (b) its words appear together and in order inside a longer
+listed phrase, or (c), for B2 and B3 only, all its words appear among the normalised words
+of one topic. Whole words are compared. Each phrase is counted once, in the order exact,
+inside, topic, and the table shows how many come from each, because E1 cannot use (c).
+
 Input:  data/processed/checklist_<run>.parquet
         data/processed/candidates_clean_<method>_<run>.parquet
+        data/interim/bertopic_topic_words_<B2 or B3>_<run>.parquet   (loose match c)
+        data/interim/token_forms_<run>.parquet, abbreviations_<run>.parquet   (normalising topic words)
 Output: outputs/tables/evaluate_<run>/results_<methods>.csv         one row per list size and method
         outputs/tables/evaluate_<run>/results_by_early_count_<methods>.csv   the same, split by
                                                                     evaluate.early_groups
-        outputs/tables/evaluate_<run>/phrases_<methods>.csv         every checklist phrase and whether each
-                                                                    method's whole list contains it
+        outputs/tables/evaluate_<run>/phrases_<methods>.csv         every checklist phrase, whether each
+                                                                    method's whole list contains it (in_<method>)
+                                                                    and how it matches loosely (loose_<method>:
+                                                                    exact, inside, topic or empty)
+        outputs/tables/evaluate_<run>/loose_<methods>.csv           loose match per list size, method and
+                                                                    word group (evaluate.word_groups, and all)
 
 Columns of the results
   size_from         the list that set the size (a full-list method, 'top <n>' or 'whole list')
@@ -34,7 +46,7 @@ Columns of the results
   share_of_list     found / phrases_in_list
 
 Usage:
-    python scripts/12_evaluate.py [--methods B1 B2 ...] [--force] [--config path/to/config.yaml]
+    python scripts/12_evaluate.py [--methods B2 B3 ...] [--force] [--config path/to/config.yaml]
 """
 
 import argparse
@@ -44,13 +56,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import numpy as np
 import pandas as pd
 
-from src.config import (DEFAULT_CONFIG_PATH, candidates_file, data_file, load_config, repo_path, run_label,
-                        selected_methods)
-from src.evaluation import phrase_key, score_list
+from src.config import (DEFAULT_CONFIG_PATH, candidates_file, data_file, load_config, methods_with_input,
+                        repo_path, run_label, selected_methods)
+from src.evaluation import (LOOSE_SOURCES, loose_chances, loose_found, loose_label, phrase_key, score_list,
+                            topic_word_sets)
 from src.io import read_parquet
 from src.logging_setup import setup_logging
+from src.normalise import load_resources
 
 STAGE = "12_evaluate"
 WHOLE_LIST = "whole list"
@@ -85,6 +100,34 @@ def evaluate(candidates, checklist, settings, seed):
     return pd.DataFrame(results), pd.DataFrame(by_group)
 
 
+def evaluate_loose(candidates, checklist, settings, topic_sets):
+    """The loose match for every row of the results, split by evaluate.word_groups.
+
+    topic_sets: {method: list of word sets} for the methods in
+    evaluate.loose_match_topic_methods. Returns (table, {method: label per checklist
+    phrase for the whole list})."""
+    sizes = {method: len(table) for method, table in candidates.items()}
+    words = checklist["phrase"].str.split().str.len().to_numpy()
+    groups = {"all": np.ones(len(checklist), dtype=bool)}
+    groups.update({name: (words >= low) & (words <= high) for name, (low, high) in settings["word_groups"].items()})
+    rows, labels = [], {}
+    for size_from, method, size in comparisons(list(candidates), sizes, settings["full_list_methods"],
+                                             settings["extra_list_sizes"]):
+        chances = loose_chances(checklist["phrase"], candidates[method], size, topic_sets.get(method))
+        loose, parts = loose_found(*chances)
+        if size_from == WHOLE_LIST:
+            labels[method] = [loose_label(*values) for values in zip(*chances)]
+        for name, rows_in_group in groups.items():
+            count = int(rows_in_group.sum())
+            row = {"size_from": size_from, "method": method, "words": name, "checklist_phrases": count,
+                   "found_exact": chances[0][rows_in_group].sum(), "found_loose": loose[rows_in_group].sum()}
+            row.update({f"from_{source}": parts[source][rows_in_group].sum() for source in LOOSE_SOURCES})
+            row["share_exact"] = row["found_exact"] / count if count else float("nan")
+            row["share_loose"] = row["found_loose"] / count if count else float("nan")
+            rows.append(row)
+    return pd.DataFrame(rows), labels
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--methods", nargs="+", help="Methods to evaluate (default: methods.default in config).")
@@ -99,6 +142,7 @@ def main():
     logger = setup_logging(STAGE, repo_path(config["paths"]["logs"]))
     start_time = time.time()
     methods = selected_methods(args.methods, config)
+    methods = methods_with_input(config, methods, "clean", logger, explicit=bool(args.methods))
     settings = config["evaluate"]
     logger.info("Starting %s for methods %s", STAGE, methods)
     logger.info("Settings: %s", settings)
@@ -124,18 +168,27 @@ def main():
                 {method: len(table) for method, table in candidates.items()})
 
     results, by_group = evaluate(candidates, checklist, settings, config["project"]["seed"])
+    resources = load_resources(config)
+    topic_sets = {method: topic_word_sets(read_parquet(data_file(config, "interim", f"bertopic_topic_words_{method}"),
+                                                       columns=["topic", "phrase"]), resources)
+                  for method in methods if method in settings["loose_match_topic_methods"]}
+    loose, labels = evaluate_loose(candidates, checklist, settings, topic_sets)
     phrases = checklist.copy()
     for method, table in candidates.items():
         listed = {phrase_key(phrase) for phrase in table["phrase"]}
         phrases[f"in_{method}"] = [phrase_key(phrase) in listed for phrase in phrases["phrase"]]
+        phrases[f"loose_{method}"] = labels[method]
 
     out_dir.mkdir(parents=True, exist_ok=True)
     by_group.to_csv(out_dir / f"results_by_early_count_{tag}.csv", index=False, float_format="%.4f")
     phrases.to_csv(out_dir / f"phrases_{tag}.csv", index=False, float_format="%.2f")
+    loose.to_csv(out_dir / f"loose_{tag}.csv", index=False, float_format="%.4f")
     results.to_csv(results_path, index=False, float_format="%.4f")
 
     logger.info("Results\n%s", results.round(4).to_string(index=False))
     logger.info("By number of early abstracts\n%s", by_group.round(4).to_string(index=False))
+    logger.info("Loose match (next to the exact match, which is the main result)\n%s",
+                loose.round(4).to_string(index=False))
     logger.info("Rows out: tables written to %s", out_dir)
     logger.info("Finished %s in %.1f seconds", STAGE, time.time() - start_time)
 

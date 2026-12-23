@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from src.normalise import match_key
+from src.normalise import clean_phrase, match_key
 
 
 def phrase_key(phrase):
@@ -52,3 +52,68 @@ def score_list(candidates, size, checklist_keys, samples, seed):
            "highest_possible": min(listed, total) / total if total else float("nan"),
            "share_of_list": found.sum() / listed if listed else float("nan")}
     return row, found
+
+
+# ---------------------------------------------------------------------------
+# Loose match: reported next to the exact match, which stays the main result
+# ---------------------------------------------------------------------------
+
+LOOSE_SOURCES = ("exact", "inside", "topic")
+
+
+def loose_chances(checklist_phrases, candidates, size, topic_words=None):
+    """For each checklist phrase, the chance that it is found by (a) exact match, (b) its
+    words appearing together and in order inside a longer listed phrase, and (c) all its
+    words appearing among the words of one topic (topic_words: list of word sets, B2 and
+    B3 only; None for other methods).
+
+    Words are compared whole ('ion' never matches 'ionosphere'); checklist phrases and
+    candidates are already normalised. size cuts the list as in chance_in_list. A tied
+    phrase at the cut takes the largest chance among the listed phrases that contain it,
+    which makes the loose value a cautious estimate; this matters only for lists that are
+    cut. Returns three arrays (exact, inside, topic) of chances.
+    """
+    chances = chance_in_list(candidates, size)
+    inside = {}
+    for phrase in candidates["phrase"]:
+        chance = chances.get(phrase_key(phrase), 0.0)
+        if not chance:
+            continue
+        words = tuple(phrase.split())
+        for length in range(1, len(words)):
+            for start in range(len(words) - length + 1):
+                part = words[start:start + length]
+                inside[part] = max(inside.get(part, 0.0), chance)
+    exact, within, topic = [], [], []
+    for phrase in checklist_phrases:
+        words = tuple(phrase.split())
+        exact.append(chances.get(phrase_key(phrase), 0.0))
+        within.append(inside.get(words, 0.0))
+        topic.append(1.0 if topic_words is not None and any(set(words) <= topic_set for topic_set in topic_words)
+                     else 0.0)
+    return np.array(exact), np.array(within), np.array(topic)
+
+
+def loose_found(exact, inside, topic):
+    """Per phrase: the loose value (the largest of the three chances) and how much of it
+    comes from each source, counted once in the order exact, inside, topic."""
+    exact_or_inside = np.maximum(exact, inside)
+    loose = np.maximum(exact_or_inside, topic)
+    return loose, {"exact": exact, "inside": exact_or_inside - exact, "topic": loose - exact_or_inside}
+
+
+def loose_label(exact, inside, topic):
+    """The first source that finds a phrase in a whole list: 'exact', 'inside', 'topic' or ''."""
+    for name, value in zip(LOOSE_SOURCES, (exact, inside, topic)):
+        if value > 0:
+            return name
+    return ""
+
+
+def topic_word_sets(topic_words, resources):
+    """One set of normalised words per topic, from a method's saved topic words (topic,
+    phrase), normalised as in stage 08. Topic -1 has no topic words."""
+    sets = {}
+    for topic, phrase in zip(topic_words["topic"], topic_words["phrase"]):
+        sets.setdefault(topic, set()).update(clean_phrase(phrase, resources).split())
+    return list(sets.values())
