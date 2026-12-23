@@ -54,7 +54,7 @@ method were dropped, and the old KeyBERT stage 05 is kept in `archive/`.
   as adapted from these studies.
 - Both B2 and B3 use the same language model and share every other setting (UMAP, word counter,
   number of topic words, seed). Topic words come from our own word-run counter
-  (1 to 4 word n-grams from runs with no stopword or punctuation inside,
+  (1 to 4 word n-grams from runs with no word from `stopwords.txt` and no punctuation inside,
   `src/text.py` `word_run_ngrams`), which differs from BERTopic's default word
   counter: every topic word then appears word for word in the text, so mention
   finding can locate it.
@@ -75,14 +75,28 @@ python -m spacy download en_core_web_sm
 cp .env.example .env        # then fill in OPENALEX_MAILTO and OPENALEX_API_KEY
 ```
 
-Add OpenAlex topic ids to `topics.txt` and search phrases to `keywords.txt`
-(one per line). All other settings are in `config.yaml`. Settings marked `OPEN`
+Add OpenAlex topic ids to `topics.txt` (one per line). `keywords.txt` can hold search
+phrases, but every line in it is commented out (see below). All other settings are in `config.yaml`. Settings marked `OPEN`
 there are placeholders that still need a decision.
 
 ## Paper selection (stage 01)
 
+- Works are selected by topics only: every line of `keywords.txt` is commented out.
+  Choosing keywords with today's knowledge could favour concepts that later became
+  established. OpenAlex assigns topics retrospectively, so some present-day influence
+  remains.
+- No keywords were used: stage 01 ran only the topic query for both windows.
+- 24 OpenAlex topics were downloaded for the early window (2010-2015) and filtered to 18
+  in stage 02 (`excluded_topics` in `config.yaml`). The late window (2020-2025) was
+  downloaded with the 18 topics directly. Both windows therefore use the same 18 topics.
+  The six removed topics study distant stars, galaxies and black holes, which fall outside
+  the space sector and the Solar System. Stage 02 drops every work whose primary topic is
+  in `excluded_topics`, also works found by keyword, keeps works with no primary topic, and
+  logs the counts. The raw downloads are unchanged.
+- Warning: `topics.txt` now lists 18 topics, while the early download was made with 24.
+  Running stage 01 again for the early window may therefore download it again.
 - Topics (`topics.txt`) match a work's primary topic (`openalex.topic_match: primary`).
-- Keywords (`keywords.txt`) are searched as exact phrases in titles and abstracts
+- Keywords (`keywords.txt`), when any are given, are searched as exact phrases in titles and abstracts
   (`title_and_abstract.search.exact`).
 - With `keyword_mode: union`, stage 01 runs two queries that do not overlap: the
   topic query, and a keyword query that leaves out works whose primary topic is
@@ -158,10 +172,21 @@ Tests: `pytest tests`
 
 ## Evaluation (stages 05 and 12)
 
-- A checklist phrase has 2 to 4 words with no stopword or punctuation inside, so RAKE and
-  BERTopic can both produce it. Single words are not on the checklist.
-- Dropped: phrases of general academic wording (`general_words.txt`, `edge_words.txt`),
-  phrases that fail the shared phrase filter, and pieces of longer checklist phrases. Every
+- A checklist phrase has 1 to 4 words with no word from `stopwords.txt` and no punctuation
+  inside. RAKE, BERTopic's word counter and the checklist use this same list, so every
+  method can produce every checklist phrase.
+- `stopwords.txt` is the scikit-learn and spaCy English lists combined, minus content words
+  and short words that block real terms (system, thin, de, re, co, un, ca and others; the
+  file header lists them all). Number words stay in the list.
+- A single word is kept only if it is rare in everyday English: its Zipf frequency in the
+  wordfreq package, looked up in lower case in its normalised form ("exoplanet", "jwst"),
+  must be below `checklist.single_word_max_zipf` (3.0). This applies to the checklist only,
+  never to a method's list.
+- Dropped: common single words (reason "common English word"), phrases of general academic
+  wording (`general_words.txt`, `edge_words.txt`, and `checklist.end_only_edge_words`, which
+  blocks "s" only at the end, so "planet s" is dropped and "s band" is kept),
+  phrases that fail the shared phrase filter, and pieces of longer checklist phrases (a
+  single word can be such a piece). Every
   dropped phrase and its reason is in dropped.csv. Settle these lists before looking at
   any method's result.
 - The main result is `share_found`: the share of the checklist that a method lists.
@@ -172,7 +197,11 @@ Tests: `pytest tests`
   all ways of breaking the tie is reported.
 - Limits: the checklist covers only phrases that became common, some of them are ordinary
   expressions and not concepts, and the result says nothing about how many poor phrases a
-  method lists.
+  method lists. Concepts that are also everyday words (such as "congestion") are missed.
+  Issues without a fixed phrase cannot be found. Phrases with a number word, such as
+  "three body problem" and "first light", are missed because number words are stopwords.
+  Some RAKE phrases have more than 4 words after clean-up, because RAKE counts a
+  hyphenated word as one word; these cannot match the checklist.
 
 ## Known properties of the methods
 
@@ -203,7 +232,7 @@ Tests: `pytest tests`
 
 These settings change what a method can find and should be stated with any result:
 
-- `rake.max_words` (4) and `rake.stopwords` for B1.
+- `rake.max_words` (4) and the shared `stopwords.txt` for B1, B2, B3 and the checklist.
 - `windows`, and everything under `checklist` and `evaluate`.
 - `bertopic.embedding_model` (SciTBERT-2015-CI), `bertopic.top_n_words` (10) and the word
   counter (`bertopic.vectorizer`) for B2 and B3.

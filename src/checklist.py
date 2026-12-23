@@ -2,10 +2,10 @@
 common in the late one. Built by plain counting, without any extraction method.
 
 A phrase here is a run of min_words to max_words words with no stopword and no
-punctuation inside. Words are normalised with the same rules as every method's
-candidates (src/normalise.py), and abstracts are counted with the same mention
-finding as stage 09 (src/matching.py), so a phrase and a method's candidate are the
-same thing when their match keys are equal.
+punctuation inside; a single word must also be rare in everyday English. Words are
+normalised with the same rules as every method's candidates (src/normalise.py), and
+abstracts are counted with the same mention finding as stage 09 (src/matching.py), so
+a phrase and a method's candidate are the same thing when their match keys are equal.
 """
 
 from collections import Counter, defaultdict
@@ -82,14 +82,27 @@ def documents_with(phrases, documents, resources, keep_ids=False):
     return found
 
 
-def general_wording(phrase, general_words, edge_words):
-    """Why a phrase counts as general academic wording ('general words' or 'edge word'), or None."""
+def general_wording(phrase, general_words, edge_words, end_only_words=()):
+    """Why a phrase counts as general academic wording ('general words' or 'edge word'), or None.
+
+    end_only_words are edge words only at the end of a phrase: with 's', 'planet s' is
+    dropped and 's band' is kept.
+    """
     words = phrase.lower().split()
     if all(word in general_words or word in edge_words or word.isdigit() for word in words):
         return "general words"
-    if words[0] in edge_words or words[-1] in edge_words:
+    if words[0] in edge_words or words[-1] in edge_words or words[-1] in end_only_words:
         return "edge word"
     return None
+
+
+def common_single_word(phrase, max_zipf):
+    """True when a one-word phrase is a common English word: its Zipf frequency in the
+    wordfreq package, looked up in lower case ('exoplanet', 'jwst'), is at least max_zipf.
+    Used for the checklist only, never for a method's list."""
+    from wordfreq import zipf_frequency
+    words = phrase.split()
+    return len(words) == 1 and zipf_frequency(words[0].lower(), "en") >= max_zipf
 
 
 def find_fragments(late_documents, min_share):

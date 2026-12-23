@@ -3,7 +3,7 @@
 
 project:
   seed: 42
-  sample_size: 5000          # number of works per window for a trial run; null = full corpus
+  sample_size: null          # number of works per window for a trial run; null = full corpus
 
 paths:
   raw: data/raw
@@ -16,6 +16,18 @@ paths:
   topics_file: topics.txt
   keywords_file: keywords.txt
   env_file: .env             # holds OPENALEX_MAILTO and OPENALEX_API_KEY
+
+# Stage 02 filter, applied to both windows before anything else: works whose primary topic
+# is listed here are dropped, including works found by keyword. Not a download setting, so
+# it does not change how stage 01 decides whether a download is up to date. The early window
+# was downloaded with these six topics and the late window without them.
+excluded_topics:
+  - T10039   # Stellar, planetary, and galactic studies
+  - T10026   # Galaxies: Formation, Evolution, Phenomena
+  - T10477   # Astrophysics and Star Formation Studies
+  - T10744   # Astrophysical Phenomena and Observations
+  - T10463   # Pulsars and Gravitational Waves Research
+  - T11323   # Gamma-ray bursts and supernovae
 
 openalex:
   base_url: https://api.openalex.org/works
@@ -94,7 +106,7 @@ nlp:
 # score per phrase. OPEN for every method: max, mean or sum.
 
 rake:                         # B1
-  stopwords: spacy_english     # OPEN: stopword list RAKE splits at (spacy_english or sklearn_english)
+  stopwords: stopwords.txt     # shared list: RAKE, BERTopic's word counter and the checklist use the same words
   min_words: 1
   max_words: 4                # longer word runs are dropped (not cut), but still count for the word scores;
                               # a hyphenated word counts as one word
@@ -113,7 +125,7 @@ bertopic:                     # B2 and B3 (stage 07); every setting here is shar
     metric: cosine
   vectorizer:                 # our word-run n-grams (src/text.py word_run_ngrams), not BERTopic's default counter
     ngram_range: [1, 4]       # same upper limit as rake.max_words and checklist.max_words
-    stop_words: sklearn_english
+    stop_words: stopwords.txt   # same list as rake.stopwords and checklist.stopwords
     min_df: 1                 # BERTopic counts this per topic, not per document; above 1 drops phrases found in one topic only
   top_n_words: 10             # candidates = the top 10 words of each topic (topic -1 excluded)
   aggregation: max            # OPEN: a phrase can be a top word of several topics
@@ -164,15 +176,18 @@ compare:                      # stage 11
 own_method: {}                # E1 settings, NOT DECIDED; any model it uses must not have seen text after 2015
 
 checklist:                    # stage 05: phrases that are rare in the early window and common in the late one
-  min_words: 2
+  min_words: 1               # single words are allowed, but only rare English words (single_word_max_zipf)
   max_words: 4
+  single_word_max_zipf: 3.0   # a single word is kept only if its English Zipf frequency (wordfreq package,
+                              # looked up in lower case, normalised form) is below this; checklist only
   early_abstracts: [1, 5]     # same as frequency.bands.rare
   late_min_abstracts: 51      # more than 50 late abstracts, same as frequency.bands.common
   late_min_options: [11, 21, 31, 51]   # the log also shows the checklist size for these cut-offs
   min_growth: 1.0             # the phrase's share of all abstracts must grow by more than this factor
-  stopwords: [spacy_english, sklearn_english]   # RAKE's and BERTopic's lists together: no phrase may contain one
+  stopwords: stopwords.txt    # same list as rake.stopwords and bertopic.vectorizer.stop_words: no phrase may contain one
   general_words_file: general_words.txt   # a phrase made only of these words is dropped
   edge_words_file: edge_words.txt         # a phrase that starts or ends with one of these is dropped
+  end_only_edge_words: [s]  # dropped only at the end of a phrase: 'planet s' is dropped, 's band' is kept
   fragment_min_share: 0.8     # drop a phrase if a longer checklist phrase covers this share of its late abstracts
   min_phrases_warning: 30     # warn when fewer phrases than this are left
 

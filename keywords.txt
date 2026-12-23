@@ -1,57 +1,58 @@
 # Search phrases used to select works, one per line.
 # Each line is searched as an exact phrase in titles and abstracts.
 # Lines starting with "#" are ignored. Do not use commas inside a phrase.
+# Every phrase is commented out: works are selected by topics only (see README.md, "Paper selection").
 # Example:
 # space debris
 
-space debris
-orbital debris
-active debris removal
-on-orbit servicing
-space situational awareness
-space surveillance
-space traffic management
-electrodynamic tether
-electrodynamic tethers
-space robot
-space robots
-space robotics
-cubesat
-cubesats
-small satellites
-nanosatellite
-nanosatellites
-picosatellite
-picosatellites
-spacecraft design
-ground station
-ground stations
-launch vehicle
-launch vehicles
-spacecraft propulsion
-hall thruster
-hall thrusters
-ion thruster
-ion thrusters
-solar sail
-solar sails
-human spaceflight
-commercial spaceflight
-space habitat
-space habitats
-space medicine
-lunar base
-lunar regolith
-in-situ resource utilization
-asteroid mining
-in-space manufacturing
-space solar power
-space-based solar power
-space policy
-space law
-international space law
-outer space treaty
-space governance
-space security
-space industry
-space economy
+# space debris
+# orbital debris
+# active debris removal
+# on-orbit servicing
+# space situational awareness
+# space surveillance
+# space traffic management
+# electrodynamic tether
+# electrodynamic tethers
+# space robot
+# space robots
+# space robotics
+# cubesat
+# cubesats
+# small satellites
+# nanosatellite
+# nanosatellites
+# picosatellite
+# picosatellites
+# spacecraft design
+# ground station
+# ground stations
+# launch vehicle
+# launch vehicles
+# spacecraft propulsion
+# hall thruster
+# hall thrusters
+# ion thruster
+# ion thrusters
+# solar sail
+# solar sails
+# human spaceflight
+# commercial spaceflight
+# space habitat
+# space habitats
+# space medicine
+# lunar base
+# lunar regolith
+# in-situ resource utilization
+# asteroid mining
+# in-space manufacturing
+# space solar power
+# space-based solar power
+# space policy
+# space law
+# international space law
+# outer space treaty
+# space governance
+# space security
+# space industry
+# space economy

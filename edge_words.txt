@@ -204,7 +204,6 @@ recently
 reduce
 reducing
 remain
-remaining
 reported
 require
 required
@@ -216,7 +215,6 @@ reveal
 revealed
 revealing
 reveals
-s
 see
 seem
 seen
@@ -247,7 +245,6 @@ typically
 undergo
 underscore
 understand
-use
 used
 uses
 using
@@ -265,5 +262,4 @@ verify
 via
 well
 widely
-yield
 yielding

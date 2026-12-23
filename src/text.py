@@ -178,8 +178,12 @@ def aggregate_doc_scores(doc_scores, how, seed):
 
 
 def load_stopwords(name):
-    """Stopword list named in config: sklearn_english (the list BERTopic uses
-    by default) or spacy_english."""
+    """Stopword list named in config: a word-list file such as stopwords.txt (path from
+    the repository root, one word per line, matched in lower case), sklearn_english
+    (the list BERTopic uses by default) or spacy_english."""
+    if name.endswith(".txt"):
+        from src.config import read_list_file, repo_path
+        return {word.lower() for word in read_list_file(repo_path(name))}
     if name == "sklearn_english":
         return set(ENGLISH_STOP_WORDS)
     if name == "spacy_english":

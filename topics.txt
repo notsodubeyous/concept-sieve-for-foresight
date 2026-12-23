@@ -24,12 +24,12 @@ T10159  # Ionosphere and magnetosphere dynamics
 T10655  # GNSS positioning and interference
 
 # Astronomy
-T10039  # Stellar, planetary, and galactic studies
-T10026  # Galaxies: Formation, Evolution, Phenomena
-T10477  # Astrophysics and Star Formation Studies
-T10744  # Astrophysical Phenomena and Observations
-T10463  # Pulsars and Gravitational Waves Research
-T11323  # Gamma-ray bursts and supernovae
+# T10039  # Stellar, planetary, and galactic studies
+# T10026  # Galaxies: Formation, Evolution, Phenomena
+# T10477  # Astrophysics and Star Formation Studies
+# T10744  # Astrophysical Phenomena and Observations
+# T10463  # Pulsars and Gravitational Waves Research
+# T11323  # Gamma-ray bursts and supernovae
 T12917  # Astronomy and Astrophysical Research
 T12450  # Radio Astronomy Observations and Technology
 T12788  # Space Science and Extraterrestrial Life
