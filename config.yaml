@@ -175,7 +175,7 @@ compare:                      # stage 11
 
 own_method: {}                # E1 settings, NOT DECIDED; any model it uses must not have seen text after 2015
 
-checklist:                    # stage 05: phrases that are rare in the early window and common in the late one
+checklist:                    # stage 05: noun phrases that are rare in the early window and common in the late one
   min_words: 1               # single words are allowed, but only rare English words (single_word_max_zipf)
   max_words: 4
   single_word_max_zipf: 3.0   # a single word is kept only if its English Zipf frequency (wordfreq package,
@@ -185,9 +185,11 @@ checklist:                    # stage 05: phrases that are rare in the early win
   late_min_options: [11, 21, 31, 51]   # the log also shows the checklist size for these cut-offs
   min_growth: 1.0             # the phrase's share of all abstracts must grow by more than this factor
   stopwords: stopwords.txt    # same list as rake.stopwords and bertopic.vectorizer.stop_words: no phrase may contain one
-  general_words_file: general_words.txt   # a phrase made only of these words is dropped
-  edge_words_file: edge_words.txt         # a phrase that starts or ends with one of these is dropped
-  end_only_edge_words: [s]  # dropped only at the end of a phrase: 'planet s' is dropped, 's band' is kept
+  # Step 1 collects noun phrases from the late papers, adapted from Justeson and Katz (1995)
+  # without their pattern for prepositions: adjacent words with these spaCy tags, ending in a noun.
+  noun_phrase_tags: [JJ, JJR, JJS, NN, NNS, NNP, NNPS]   # adjectives and nouns
+  last_word_tags: [NN, NNS, NNP, NNPS]                  # the last word must be a noun
+  tagger_components: [tok2vec, tagger]   # parts of nlp.spacy_model loaded for tagging; the rest is left out
   fragment_min_share: 0.8     # drop a phrase if a longer checklist phrase covers this share of its late abstracts
   min_phrases_warning: 30     # warn when fewer phrases than this are left
 

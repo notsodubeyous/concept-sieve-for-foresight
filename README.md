@@ -158,7 +158,7 @@ Tests: `pytest tests`
 | 01 collect | `data/raw/works_raw_<run>.jsonl.gz` raw OpenAlex records (full runs also keep `data/raw/parts/`) |
 | 02 prepare | `data/interim/works_<run>.parquet` (English works only, `text.language_filter`; counts per excluded document type are logged, `document_types`) id, title, year, period, abstract, text (title + ". " + abstract when `text.use_title` is true, with LaTeX, URLs, email addresses and "%%%%" section separators replaced by spaces and dashes turned into hyphens; same length as text_original), text_original, abstract_start (offset of the abstract in text), title_recased (ALL CAPS and Title Case titles recased for spaCy only, see `src/recase.py`), topics, referenced works, found_by, matched_keywords |
 | 03 nlp | sentences, word-form counts, abbreviation definitions in `data/interim/` |
-| 05 checklist | `data/processed/checklist_<run>.parquet` (phrase, early_abstracts, late_abstracts, growth); `outputs/tables/checklist_<run>/` checklist.csv, dropped.csv (with reasons), sizes.csv (checklist size for other cut-offs) |
+| 05 checklist | `data/interim/checklist_tags_<late run>.parquet` (+ .json; doc_id, one spaCy tag per word); `data/processed/checklist_<run>.parquet` (phrase, early_abstracts, late_abstracts, growth); `outputs/tables/checklist_<run>/` checklist.csv, dropped.csv (with reasons), sizes.csv (checklist size for other cut-offs) |
 | 04 RAKE (B1) | `data/interim/doc_candidates_B1_<run>.parquet` (doc_id, phrase, score), the only per-document candidate file |
 | 04-07 extract | `data/interim/candidates_raw_<method>_<run>.parquet` (phrase, score) |
 | 07 BERTopic (B2, B3) | `data/interim/bertopic_doc_topics_<B2 or B3>_<run>.parquet` (doc_id, topic), `bertopic_topic_words_<B2 or B3>_<run>.parquet` (topic, rank, phrase, weight), `embeddings_<run>.npy` and `.json` |
@@ -172,9 +172,23 @@ Tests: `pytest tests`
 
 ## Evaluation (stages 05 and 12)
 
-- A checklist phrase has 1 to 4 words with no word from `stopwords.txt` and no punctuation
-  inside. RAKE, BERTopic's word counter and the checklist use this same list, so every
-  method can produce every checklist phrase.
+- A checklist phrase is a noun phrase of 1 to 4 adjacent words: adjectives and nouns
+  ending in a noun (spaCy tags JJ, JJR, JJS, NN, NNS, NNP, NNPS; the last word NN, NNS, NNP
+  or NNPS; `checklist.noun_phrase_tags`, `checklist.last_word_tags`), adapted from Justeson
+  and Katz (1995) without their pattern for prepositions. Every part of a longer run that
+  fits is collected ("active debris removal" also gives "debris removal", "active debris",
+  "debris" and "removal"). No phrase holds a word from `stopwords.txt`, crosses punctuation or
+  crosses from title to abstract. RAKE, BERTopic's word counter and the checklist use this
+  same stopword list.
+- Only step 1 (collecting phrases from the late papers) uses the tags. Counting in both
+  windows works as before. Each late paper is tagged once with `nlp.spacy_model`, with the
+  recased title as in stage 03, loading only `checklist.tagger_components`. spaCy and our
+  tokenizer split words differently (spaCy splits "on-orbit" into "On", "-", "orbit"), so
+  each of our words takes the tag of the spaCy token that holds its last character. The
+  tags are saved in `data/interim/checklist_tags_<late run>.parquet` with a record of the
+  tagged texts (recased titles included), the spaCy model and its version; they are
+  reused while all of these match. `--force` reruns the checklist with valid saved tags;
+  `--force-tags` also tags again.
 - `stopwords.txt` is the scikit-learn and spaCy English lists combined, minus content words
   and short words that block real terms (system, thin, de, re, co, un, ca and others; the
   file header lists them all). Number words stay in the list.
@@ -182,13 +196,13 @@ Tests: `pytest tests`
   wordfreq package, looked up in lower case in its normalised form ("exoplanet", "jwst"),
   must be below `checklist.single_word_max_zipf` (3.0). This applies to the checklist only,
   never to a method's list.
-- Dropped: common single words (reason "common English word"), phrases of general academic
-  wording (`general_words.txt`, `edge_words.txt`, and `checklist.end_only_edge_words`, which
-  blocks "s" only at the end, so "planet s" is dropped and "s band" is kept),
-  phrases that fail the shared phrase filter, and pieces of longer checklist phrases (a
-  single word can be such a piece). Every
-  dropped phrase and its reason is in dropped.csv. Settle these lists before looking at
-  any method's result.
+- Dropped: common single words (reason "common English word"), phrases that fail the shared
+  phrase filter, and pieces of longer checklist phrases (a single word can be such a piece).
+  Every dropped phrase and its reason is in dropped.csv. Settle these settings before looking
+  at any method's result.
+- There are no handwritten word lists of general academic wording. The grammar rule already
+  excludes unfinished phrases ("results show", "satellite based"), and general wording is
+  expected to appear in more than 5 early abstracts, so the early limit removes it.
 - The main result is `share_found`: the share of the checklist that a method lists.
 - B2 and B3 are used whole, because BERTopic ranks words within a topic and not across
   topics. B1 and E1 are cut to the size of B2 and to the size of B3. Rows named
@@ -197,7 +211,8 @@ Tests: `pytest tests`
   all ways of breaking the tie is reported.
 - Limits: the checklist covers only phrases that became common, some of them are ordinary
   expressions and not concepts, and the result says nothing about how many poor phrases a
-  method lists. Concepts that are also everyday words (such as "congestion") are missed.
+  method lists. Tagging errors can add or lose phrases. Phrases with a participle, such as
+  "distributed aperture", may be missed. Some general noun phrases may remain. Concepts that are also everyday words (such as "congestion") are missed.
   Issues without a fixed phrase cannot be found. Phrases with a number word, such as
   "three body problem" and "first light", are missed because number words are stopwords.
   Some RAKE phrases have more than 4 words after clean-up, because RAKE counts a
@@ -249,7 +264,9 @@ These settings change what a method can find and should be stated with any resul
 5. `python scripts/12_evaluate.py --methods B1 B2 B3 E1`
 6. Add E1 to `methods.default` in config.yaml.
 
-E1 may use only the early window, and no model trained on text after 2015.
+E1 may use only the early window, and no model trained on text after 2015. E1 must not
+select phrases with the checklist's noun phrase rule (adjectives and nouns ending in a
+noun, Justeson and Katz, 1995), because the checklist would then favour it.
 
 ## References
 
@@ -261,6 +278,9 @@ E1 may use only the early window, and no model trained on text after 2015.
 - Gîrbacia, F., Bădără, G.-I., Pelican, E. and Popovici, D.-M. (2026).
   BERTopic Modeling of Thematic Structure and Evolution in Intangible Cultural
   Heritage Research (2016-2025). Applied Sciences, 16(18), 9132.
+- Justeson, J. S. and Katz, S. M. (1995). Technical terminology: some linguistic
+  properties and an algorithm for identification in text. Natural Language Engineering,
+  1(1), 9-27.
 - Zve, E., Bourgne, G. and Ganascia, J.-G. (2026). Predicting Emerging Topics
   from Outliers: A Prospective Study of Weak Signals in Embedding Space.
   arXiv:2609.29183
