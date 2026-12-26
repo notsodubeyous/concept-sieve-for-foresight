@@ -1,0 +1,7 @@
+method,step,concepts,share_of_reachable,low_95,high_95
+B3,Rare concepts that could be grouped,409,1.0000,0.9907,1.0000
+B3,Papers on the concept placed together,57,0.1394,0.1091,0.1763
+B3,Concept named in the list,7,0.0171,0.0083,0.0349
+E1,Rare concepts that could be grouped,409,1.0000,0.9907,1.0000
+E1,Papers on the concept placed together,70,0.1711,0.1377,0.2107
+E1,Concept named in the list,13,0.0318,0.0187,0.0536

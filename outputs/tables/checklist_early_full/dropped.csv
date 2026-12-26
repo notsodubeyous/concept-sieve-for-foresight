@@ -1,8 +1,10 @@
 phrase,early_abstracts,late_abstracts,growth,reason
+routine data,5,936,130.27,boilerplate: 100% of its late abstracts have 'minor planet _ on comet'
 electronic circular,2,935,325.33,part of: minor planet electronic circular
 minor planet electronic,2,935,325.33,part of: minor planet electronic circular
 planet electronic,2,935,325.33,part of: minor planet electronic circular
 planet electronic circular,2,935,325.33,part of: minor planet electronic circular
+division f,2,933,324.63,boilerplate: 100% of its late abstracts have 'behalf of _ of the'
 perseverance,2,613,213.29,common English word
 CNN,5,550,76.55,common English word
 ground integrated,3,493,114.36,part of: ground integrated network
@@ -14,6 +16,7 @@ jezero,4,384,66.80,part of: jezero crater
 chang e 5,5,284,39.53,phrase filter
 markov decision,5,255,35.49,part of: markov decision process
 cybersecurity,5,207,28.81,common English word
+neuro ocular,1,194,135.00,boilerplate: 49% of its late abstracts have 'spaceflight associated _ syndrome san'
 pandemic,2,190,66.11,common English word
 critic,1,170,118.30,common English word
 double asteroid redirection,5,163,22.69,part of: double asteroid redirection test
@@ -53,6 +56,7 @@ agent reinforcement,3,83,19.25,part of: multi agent reinforcement learning
 china space,3,83,19.25,part of: china space station
 1i,4,80,13.92,phrase filter
 agent reinforcement learning,3,80,18.56,part of: multi agent reinforcement learning
+goode,1,80,55.67,boilerplate: 35% of its late abstracts have '6 m _ solar telescope'
 franklin,4,79,13.74,common English word
 scale low,3,79,18.32,part of: large scale low
 average root,3,78,18.09,part of: average root mean square
@@ -63,6 +67,7 @@ supervised machine,1,78,54.28,part of: supervised machine learning
 seismo electromagnetic,2,74,25.75,part of: china seismo electromagnetic satellite
 seismo electromagnetic satellite,2,74,25.75,part of: china seismo electromagnetic satellite
 china seismo,2,73,25.40,part of: china seismo electromagnetic satellite
+service navigation,1,73,50.80,boilerplate: 38% of its late abstracts have 'galileo open _ message authentication'
 non convex optimization,4,72,12.53,part of: non convex optimization problem
 chandrayaan 2,4,71,12.35,phrase filter
 china seismo electromagnetic,2,71,24.70,part of: china seismo electromagnetic satellite
@@ -78,6 +83,7 @@ sun solar wind,3,65,15.08,part of: near sun solar wind
 GaN,4,64,11.13,common English word
 oxia,2,64,22.27,part of: oxia planum
 process regression,2,64,22.27,part of: gaussian process regression
+meeting issue,1,63,43.84,boilerplate: 40% of its late abstracts have 'a discussion _ astronomy from'
 unsupervised machine,1,63,43.84,part of: unsupervised machine learning
 defined network,2,62,21.57,part of: software defined network
 content index,3,61,14.15,part of: total electron content index
@@ -88,12 +94,143 @@ region patch,4,60,10.44,part of: active region patch
 x9 3,1,60,41.75,phrase filter
 absolute percentage,3,58,13.45,part of: mean absolute percentage error
 absolute percentage error,3,58,13.45,part of: mean absolute percentage error
+ionosphere link,1,58,40.36,boilerplate: 74% of its late abstracts have 'wind magnetosphere _ explorer smile'
 DR2,4,56,9.74,phrase filter
 VLBI global,3,55,12.76,part of: VLBI global observing system
+spoofing test,1,55,38.27,boilerplate: 31% of its late abstracts have 'the texas _ battery TEXBAT'
 SC25,1,54,37.58,phrase filter
 VLBI global observing,1,54,37.58,part of: VLBI global observing system
+autonomous decision,5,54,7.52,part of: autonomous decision making
 glen,3,54,12.53,common English word
 insight landing,1,53,36.88,part of: insight landing site
 SAMA,5,52,7.24,common English word
 mean absolute percentage,3,52,12.06,part of: mean absolute percentage error
 seq,4,51,8.87,common English word
+emission velocity,1,50,34.79,boilerplate: 60% of its late abstracts have 'strong thermal _ enhancement steve'
+high resolution thermospheric,4,50,8.70,part of: global high resolution thermospheric
+lunar frozen,1,50,34.79,part of: lunar frozen orbit
+resolution thermospheric,4,50,8.70,part of: global high resolution thermospheric
+scale satellite network,1,50,34.79,part of: large scale satellite network
+world dataset,1,50,34.79,part of: real world dataset
+AMRVAC,2,49,17.05,part of: MPI AMRVAC
+observable markov,1,49,34.10,part of: observable markov decision process
+protection policy,5,49,6.82,part of: planetary protection policy
+r data,1,49,34.10,part of: GNS r data
+skill statistic,5,49,6.82,part of: true skill statistic
+3 navigation,2,48,16.70,phrase filter
+evolution spacecraft,5,48,6.68,part of: volatile evolution spacecraft
+global high resolution thermospheric,4,48,8.35,boilerplate: 73% of its late abstracts have 'interferometer for _ imaging MIGHTI'
+multivariate time,3,48,11.13,part of: multivariate time series
+regional dust,4,48,8.35,part of: regional dust storm
+resolution thermospheric imaging,4,48,8.35,part of: high resolution thermospheric imaging
+samsung,1,48,33.40,common English word
+series prediction,3,48,11.13,part of: time series prediction
+stackelberg,3,48,11.13,part of: stackelberg game
+thermospheric imaging,4,48,8.35,part of: high resolution thermospheric imaging
+lunar lava,4,47,8.18,part of: lunar lava tube
+observable markov decision,1,47,32.71,part of: observable markov decision process
+world experiment,4,47,8.18,part of: real world experiment
+PPP time,2,46,16.01,part of: PPP time transfer
+beam LEO,1,46,32.01,part of: multi beam LEO
+g5,5,46,6.40,phrase filter
+hydrogen intensity mapping,5,46,6.40,part of: hydrogen intensity mapping experiment
+imperfect channel,5,46,6.40,part of: imperfect channel state information
+THU,2,45,15.66,common English word
+agile earth observation,2,45,15.66,part of: agile earth observation satellite
+chemistry suite,5,45,6.26,part of: atmospheric chemistry suite
+coherence tomography,3,45,10.44,part of: optical coherence tomography
+optical coherence,3,44,10.21,part of: optical coherence tomography
+6 mission,1,43,29.92,phrase filter
+GUS,5,43,5.98,common English word
+satellite terrestrial relay,5,43,5.98,part of: satellite terrestrial relay network
+scale deployment,4,43,7.48,part of: large scale deployment
+settler,5,43,5.98,common English word
+time decision,5,43,5.98,part of: real time decision
+CO₂,1,42,29.23,phrase filter
+g4,5,42,5.85,phrase filter
+legitimacy,4,42,7.31,common English word
+sanction,3,42,9.74,common English word
+statistical channel state,4,42,7.31,part of: statistical channel state information
+5 sample,3,41,9.51,phrase filter
+dimensional resource,1,41,28.53,part of: multi dimensional resource
+exoplanet survey satellite,3,41,9.51,part of: transiting exoplanet survey satellite
+finale,3,41,9.51,common English word
+imperfect channel state,1,41,28.53,part of: imperfect channel state information
+system comet,2,41,14.27,part of: solar system comet
+transiting exoplanet survey,4,41,7.13,part of: transiting exoplanet survey satellite
+CE 4,1,40,27.84,phrase filter
+canadian hydrogen,5,40,5.57,part of: canadian hydrogen intensity mapping
+direction method,4,40,6.96,boilerplate: 40% of its late abstracts have 'the alternating _ of multiplier'
+space station science,3,40,9.28,boilerplate: 88% of its late abstracts have ' _ highlight week'
+station science,4,40,6.96,part of: space station science
+terrestrial relay network,4,40,6.96,part of: satellite terrestrial relay network
+auction,4,39,6.78,common English word
+cooperative space target,5,39,5.43,part of: non cooperative space target
+intelligence technology,4,39,6.78,part of: artificial intelligence technology
+tragedy,5,39,5.43,common English word
+dynamics process,3,38,8.81,boilerplate: 79% of its late abstracts have 'system formation _ and chronology'
+series forecasting,2,38,13.22,part of: time series forecasting
+trump,2,38,13.22,common English word
+2 microwave,2,37,12.87,phrase filter
+3 signal,2,37,12.87,phrase filter
+CFO,2,37,12.87,common English word
+VIPER,5,37,5.15,common English word
+italian CubeSat,1,37,25.75,boilerplate: 57% of its late abstracts have 'the light _ for imaging'
+mahalanobis,4,37,6.44,part of: mahalanobis distance
+rate GNS,5,37,5.15,part of: high rate GNS
+space weather HMI,2,37,12.87,part of: space weather HMI active
+spatial clustering,1,37,25.75,boilerplate: 59% of its late abstracts have 'density based _ of application'
+systematic literature,3,37,8.58,part of: systematic literature review
+texas spoofing,1,37,25.75,part of: texas spoofing test battery
+theme issue,3,37,8.58,boilerplate: 38% of its late abstracts have 'of the _ major advance'
+wübbena,3,37,8.58,part of: melbourne wübbena
+HMI active,3,36,8.35,part of: HMI active region patch
+HMI active region,3,36,8.35,part of: HMI active region patch
+algorithm II,3,36,8.35,part of: genetic algorithm II
+billionaire,5,36,5.01,common English word
+canadian hydrogen intensity,5,36,5.01,part of: canadian hydrogen intensity mapping
+infrared exoplanet,3,36,8.35,boilerplate: 94% of its late abstracts have 'remote sensing _ large survey'
+mean algorithm,1,36,25.05,part of: k mean algorithm
+observation satellite scheduling,3,36,8.35,part of: earth observation satellite scheduling
+spoofing test battery,1,36,25.05,part of: texas spoofing test battery
+system total electron,5,36,5.01,part of: system total electron content
+texas spoofing test,1,36,25.05,part of: texas spoofing test battery
+vapor retrieval,3,36,8.35,part of: water vapor retrieval
+beam LEO satellite,1,35,24.36,part of: multi beam LEO satellite
+bezos,3,35,8.12,part of: jeff bezos
+climate 2,1,35,24.36,phrase filter
+cost global navigation,4,35,6.09,part of: cost global navigation satellite
+printer,5,35,4.87,common English word
+structural health,5,35,4.87,part of: structural health monitoring
+uncalibrated phase,4,35,6.09,part of: uncalibrated phase delay
+wave solar,4,35,6.09,boilerplate: 37% of its late abstracts have 'the alfvén _ atmosphere model'
+x8 2,1,35,24.36,phrase filter
+ZF,5,34,4.73,phrase filter
+cy,3,34,7.89,phrase filter
+distribution experiment,1,34,23.66,part of: jovian auroral distribution experiment
+genetic algorithm II,3,34,7.89,boilerplate: 53% of its late abstracts have 'dominated sorting _ NSGA II'
+headward fluid,2,34,11.83,part of: headward fluid shift
+interferometer space,5,34,4.73,boilerplate: 35% of its late abstracts have 'the laser _ antenna LISA'
+precision point,1,34,23.66,part of: precision point positioning
+world satellite,2,34,11.83,part of: real world satellite
+EWL,5,33,4.59,boilerplate: 39% of its late abstracts have 'wide lane _ wide lane'
+achievable data,2,33,11.48,part of: achievable data rate
+exploration extravehicular mobility,1,33,22.96,part of: exploration extravehicular mobility unit
+fold cross,2,33,11.48,part of: fold cross validation
+m²,4,33,5.74,phrase filter
+cost antenna,3,32,7.42,part of: low cost antenna
+interference ability,5,32,4.45,part of: anti interference ability
+nodal coordinate,2,32,11.13,boilerplate: 44% of its late abstracts have 'the absolute _ formulation ancf'
+online version,4,32,5.57,boilerplate: 84% of its late abstracts have 'information the _ contain supplementary'
+whale,5,32,4.45,common English word
+01 satellite,1,31,21.57,phrase filter
+1 orbiter,5,31,4.31,phrase filter
+auroral distribution experiment,1,31,21.57,part of: jovian auroral distribution experiment
+blender,2,31,10.79,common English word
+jovian auroral distribution,1,31,21.57,part of: jovian auroral distribution experiment
+li et,4,31,5.39,phrase filter
+li et al,4,31,5.39,phrase filter
+period comet c,3,31,7.19,part of: long period comet c
+processed kinematic,2,31,10.79,part of: post processed kinematic
+system precise point,4,31,5.39,part of: system precise point positioning
+system precise point positioning,4,31,5.39,boilerplate: 45% of its late abstracts have 'spatial reference _ CSR PPP'

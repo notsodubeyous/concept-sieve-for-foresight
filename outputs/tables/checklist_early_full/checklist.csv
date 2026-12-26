@@ -1,8 +1,6 @@
 phrase,early_abstracts,late_abstracts,growth
 video presentation,2,1078,375.08
-routine data,5,936,130.27
 minor planet electronic circular,2,935,325.33
-division f,2,933,324.63
 starlink,1,714,496.86
 mega constellation,1,683,475.29
 learning model,5,682,94.92
@@ -23,7 +21,6 @@ sum rate,5,214,29.78
 joint optimization,4,204,35.49
 OneWeb,1,200,139.18
 machine learning approach,3,195,45.23
-neuro ocular,1,194,135.00
 terrestrial integrated network,2,192,66.80
 detection accuracy,5,185,25.75
 adversarial,3,182,42.22
@@ -122,7 +119,6 @@ mixed integer nonlinear programming,2,81,28.18
 test dataset,5,81,11.27
 XML version,1,80,55.67
 detection model,5,80,11.13
-goode,1,80,55.67
 paper delve,1,80,55.67
 pearson correlation coefficient,3,80,18.56
 computing service,1,79,54.97
@@ -152,7 +148,6 @@ large scale low,1,73,50.80
 link failure,2,73,25.40
 new space economy,1,73,50.80
 python package,3,73,16.93
-service navigation,1,73,50.80
 world observatory,2,73,25.40
 zenodo,1,72,50.10
 average root mean square,2,71,24.70
@@ -204,7 +199,6 @@ overall network,4,64,11.13
 communication efficiency,2,63,21.92
 formulated problem,5,63,8.77
 gaussian process regression,2,63,21.92
-meeting issue,1,63,43.84
 near sun solar wind,1,63,43.84
 oxia planum,1,63,43.84
 promising direction,5,63,8.77
@@ -234,7 +228,6 @@ active region patch,4,59,10.26
 multiscale observation,1,59,41.06
 software defined network,2,59,20.53
 MAPE,1,58,40.36
-ionosphere link,1,58,40.36
 low earth orbit constellation,4,58,10.09
 resource efficiency,3,58,13.45
 seamless global coverage,2,58,20.18
@@ -263,13 +256,11 @@ integrated sensing,1,55,38.27
 multiple LEO,5,55,7.65
 open challenge,3,55,12.76
 pathophysiology,4,55,9.57
-spoofing test,1,55,38.27
 start ups,5,55,7.65
 ISAM,1,54,37.58
 SPIRE global,1,54,37.58
 ZTF,3,54,12.53
 attack detection,3,54,12.53
-autonomous decision,5,54,7.52
 computing task,3,54,12.53
 dynamic beam,3,54,12.53
 kinematic experiment,2,54,18.79
@@ -314,3 +305,672 @@ pose estimation method,4,51,8.87
 power allocation problem,4,51,8.87
 strong agreement,5,51,7.10
 superior accuracy,2,51,17.75
+BPNN,4,50,8.70
+FSO,2,50,17.40
+ISAC,1,50,34.79
+LEO signal,3,50,11.60
+comparative assessment,5,50,6.96
+decayless,4,50,8.70
+generation mobile communication,2,50,17.40
+magnetic switchbacks,1,50,34.79
+mega satellite,1,50,34.79
+nonhuman,4,50,8.70
+promising avenue,4,50,8.70
+proxima,4,50,8.70
+real world dataset,1,50,34.79
+regressor,2,50,17.40
+robust framework,2,50,17.40
+safety constraint,5,50,6.96
+solar orbiter spacecraft,4,50,8.70
+space threat,4,50,8.70
+true positive,2,50,17.40
+urgent task,5,50,6.96
+carrier frequency offset,5,49,6.82
+constellation size,3,49,11.37
+deployment cost,4,49,8.52
+estimation framework,5,49,6.82
+governance framework,1,49,34.10
+learning strategy,2,49,17.05
+noise immunity,4,49,8.52
+optical satellite network,4,49,8.52
+positioning reference,3,49,11.37
+python library,1,49,34.10
+quantile,3,49,11.37
+routing optimization,4,49,8.52
+true skill statistic,5,49,6.82
+5g satellite,2,48,16.70
+GNS coordinate,5,48,6.68
+RNA seq,2,48,16.70
+WHU,1,48,33.40
+co frequency interference,1,48,33.40
+communication demand,2,48,16.70
+ethical consideration,2,48,16.70
+exploration extravehicular,3,48,11.13
+high resolution thermospheric imaging,4,48,8.35
+image classification,4,48,8.35
+layer perceptron,3,48,11.13
+lunar frozen orbit,1,48,33.40
+mars environmental,5,48,6.68
+molecular dynamics,5,48,6.68
+multivariate time series,2,48,16.70
+ngVLA,1,48,33.40
+planetary protection policy,5,48,6.68
+significant gap,4,48,8.35
+space non cooperative target,5,48,6.68
+sustainable human presence,2,48,16.70
+time series prediction,3,48,11.13
+MPI AMRVAC,2,47,16.35
+array observatory,3,47,10.90
+elliptical lunar,1,47,32.71
+future development trend,1,47,32.71
+global governance,1,47,32.71
+limited spectrum,4,47,8.18
+massive access,1,47,32.71
+murray formation,2,47,16.35
+open science,5,47,6.54
+optimal resource,4,47,8.18
+private space company,1,47,32.71
+real world experiment,4,47,8.18
+rocket lab,1,47,32.71
+satellite connection,3,47,10.90
+space analog,3,47,10.90
+volatile evolution spacecraft,5,47,6.54
+GNS chip,4,46,8.00
+KNN,3,46,10.67
+SHERLOC,3,46,10.67
+WISPR,2,46,16.01
+beam scheduling,1,46,32.01
+breakthrough listen,2,46,16.01
+greater impact,5,46,6.40
+integrated science investigation,2,46,16.01
+interference avoidance,1,46,32.01
+large scale satellite network,1,46,32.01
+observable markov decision process,1,46,32.01
+processing delay,5,46,6.40
+short message communication,4,46,8.00
+solar encounter,3,46,10.67
+space diplomacy,2,46,16.01
+static experiment,3,46,10.67
+task requirement,5,46,6.40
+virtual network,5,46,6.40
+western fan,2,46,16.01
+25th cycle,1,45,31.31
+VLISM,5,45,6.26
+aerospace sector,3,45,10.44
+agile earth observation satellite,2,45,15.66
+atmospheric chemistry suite,5,45,6.26
+autonomous decision making,5,45,6.26
+beamforming scheme,4,45,7.83
+infinitesimal body,5,45,6.26
+load balance,2,45,15.66
+new space race,5,45,6.26
+reanalysis dataset,5,45,6.26
+regional dust storm,4,45,7.83
+scientific novelty,3,45,10.44
+security challenge,5,45,6.26
+GNS r data,1,44,30.62
+SPHEREx,1,44,30.62
+average RMSE,2,44,15.31
+average positioning,1,44,30.62
+learning tool,5,44,6.12
+limited computing,4,44,7.65
+micro nano satellite,2,44,15.31
+non cooperative space target,4,44,7.65
+optical coherence tomography,3,44,10.21
+practical feasibility,4,44,7.65
+satellite load,4,44,7.65
+satellite topology,3,44,10.21
+shock physics code,4,44,7.65
+solar probe mission,4,44,7.65
+spatiotemporal variability,5,44,6.12
+warfighting,4,44,7.65
+5th generation,1,43,29.92
+NRLMSIS,4,43,7.48
+allocation optimization,1,43,29.92
+lyapunov optimization,3,43,9.97
+massive machine,1,43,29.92
+network latency,2,43,14.96
+nucleosynthetic isotope,4,43,7.48
+outer space exploration,3,43,9.97
+practical scenario,4,43,7.48
+recognition accuracy,2,43,14.96
+state responsibility,3,43,9.97
+system level simulation,3,43,9.97
+temporal dependency,1,43,29.92
+unprecedented challenge,2,43,14.96
+EO data,4,42,7.31
+GNS dataset,3,42,9.74
+RPO,3,42,9.74
+acceleration probe,4,42,7.31
+dual layer,2,42,14.61
+dust event,3,42,9.74
+interstellar mapping,2,42,14.61
+new space age,1,42,29.23
+pursuit evasion game,5,42,5.85
+resource utilization efficiency,1,42,29.23
+satellite cooperation,5,42,5.85
+smart device,3,42,9.74
+statistical channel state information,4,42,7.31
+traditional routing,5,42,5.85
+transfer performance,5,42,5.85
+uncombined PPP,1,42,29.23
+volcano eruption,4,42,7.31
+widespread attention,5,42,5.85
+DTEC,2,41,14.27
+LEO satellite internet,1,41,28.53
+MPB,5,41,5.71
+SF PPP,3,41,9.51
+TEC forecasting,2,41,14.27
+average precision,4,41,7.13
+conversion rate,5,41,5.71
+global ionospheric TEC,3,41,9.51
+hα solar,2,41,14.27
+imperfect channel state information,1,41,28.53
+inter satellite routing,1,41,28.53
+mars colonization,1,41,28.53
+multi beam LEO satellite,1,41,28.53
+non convexity,5,41,5.71
+open data,2,41,14.27
+satellite energy,3,41,9.51
+seamless communication,3,41,9.51
+selection problem,5,41,5.71
+solar system comet,2,41,14.27
+stackelberg game,1,41,28.53
+terrestrial internet,5,41,5.71
+traditional global,5,41,5.71
+transmission latency,4,41,7.13
+tree search,3,41,9.51
+5g service,1,40,27.84
+DTS,2,40,13.92
+UAV navigation,5,40,5.57
+cognitive impairment,4,40,6.96
+dust trajectory sensor,2,40,13.92
+dynamic task,4,40,6.96
+enhanced network,2,40,13.92
+ensemble model,2,40,13.92
+eruptive activity,5,40,5.57
+mars discovery,5,40,5.57
+middle corona,4,40,6.96
+multiple low earth,1,40,27.84
+rapid movement,2,40,13.92
+reduced latency,4,40,6.96
+satellite group,4,40,6.96
+satellite terrestrial relay network,4,40,6.96
+significant milestone,3,40,9.28
+transiting exoplanet survey satellite,3,40,9.28
+widespread application,5,40,5.57
+AUC,1,39,27.14
+B1C signal,5,39,5.43
+BMR,4,39,6.78
+GMAT,5,39,5.43
+GMM,3,39,9.05
+IOT communication,1,39,27.14
+MGEX station,2,39,13.57
+accuracy rate,5,39,5.43
+art approach,5,39,5.43
+average end,5,39,5.43
+beam management,1,39,27.14
+bioinformatics,5,39,5.43
+classification problem,2,39,13.57
+comprehensive statistical analysis,4,39,6.78
+data analytics,2,39,13.57
+dynamic experiment,4,39,6.78
+einstein probe,2,39,13.57
+enhanced GNS,3,39,9.05
+environmental law,3,39,9.05
+governance structure,2,39,13.57
+hippocampal,4,39,6.78
+integer programming problem,5,39,5.43
+inter satellite interference,2,39,13.57
+large scale deployment,3,39,9.05
+layer satellite network,5,39,5.43
+learning application,2,39,13.57
+lunar lava tube,3,39,9.05
+metabolomics,4,39,6.78
+network scale,2,39,13.57
+potential challenge,4,39,6.78
+potential research,5,39,5.43
+real time decision,5,39,5.43
+resource block,1,39,27.14
+scheduling optimization,3,39,9.05
+simulation calculation,1,39,27.14
+south asia,5,39,5.43
+space regulation,1,39,27.14
+storage resource,2,39,13.57
+substantial challenge,2,39,13.57
+supplementary information,4,39,6.78
+task completion rate,1,39,27.14
+von mise,5,39,5.43
+wirtanen,5,39,5.43
+CLA,5,38,5.29
+GNS real time kinematic,1,38,26.44
+MARL,2,38,13.22
+artificial intelligence technology,3,38,8.81
+backhaul link,4,38,6.61
+bias product,2,38,13.22
+centrality,3,38,8.81
+classification performance,1,38,26.44
+complex electromagnetic environment,2,38,13.22
+delivery ratio,5,38,5.29
+different machine,4,38,6.61
+flexible payload,3,38,8.81
+future wireless network,2,38,13.22
+heat map,1,38,26.44
+hydrogen intensity mapping experiment,5,38,5.29
+joint resource,1,38,26.44
+jugular vein,3,38,8.81
+legal basis,3,38,8.81
+legal mechanism,1,38,26.44
+ml method,1,38,26.44
+ml technique,1,38,26.44
+navigation augmentation,5,38,5.29
+noise interference,5,38,5.29
+r altimetry,5,38,5.29
+raw GNS data,4,38,6.61
+recognition method,4,38,6.61
+resource allocation method,4,38,6.61
+satellite optical network,1,38,26.44
+space innovation,1,38,26.44
+space service volume,3,38,8.81
+stationary receiver,5,38,5.29
+total energy consumption,5,38,5.29
+uneven traffic,2,38,13.22
+vlasiator,4,38,6.61
+weak field approximation,5,38,5.29
+young solar wind,1,38,26.44
+ANN model,4,37,6.44
+GNS band,5,37,5.15
+HMI active region patch,3,37,8.58
+HWM14,2,37,12.87
+PPP time transfer,2,37,12.87
+RAAN,5,37,5.15
+SD WACCM,2,37,12.87
+SWAP c,1,37,25.75
+TM model,3,37,8.58
+baseline approach,2,37,12.87
+benchmark dataset,2,37,12.87
+biofilm formation,4,37,6.44
+chromaticity,2,37,12.87
+core module,3,37,8.58
+coverage capability,4,37,6.44
+discrete element method,2,37,12.87
+exoplanetary atmosphere,5,37,5.15
+future advancement,1,37,25.75
+geomagnetic superstorm,3,37,8.58
+hybrid vlasov simulation,5,37,5.15
+ice shell thickness,4,37,6.44
+key metrics,4,37,6.44
+mapping relationship,4,37,6.44
+national regulation,5,37,5.15
+orbit application,5,37,5.15
+pattern design,2,37,12.87
+reference day,5,37,5.15
+resource distribution,3,37,8.58
+reusable launcher,2,37,12.87
+severe challenge,5,37,5.15
+signal jamming,5,37,5.15
+space debris capture,4,37,6.44
+space mission planning,5,37,5.15
+time series forecasting,2,37,12.87
+transmission requirement,3,37,8.58
+ADMM,2,36,12.53
+DPE,4,36,6.26
+EPHIN,5,36,5.01
+JIRAM,2,36,12.53
+PIXL,4,36,6.26
+PWV retrieval,1,36,25.05
+SNR data,5,36,5.01
+aditya l1,2,36,12.53
+average throughput,3,36,8.35
+canadian hydrogen intensity mapping,5,36,5.01
+decision problem,2,36,12.53
+effective communication,5,36,5.01
+formation pathway,5,36,5.01
+generative model,1,36,25.05
+health concern,5,36,5.01
+higher occurrence rate,5,36,5.01
+hybrid beamforming,3,36,8.35
+intelligent satellite,4,36,6.26
+inter satellite laser,3,36,8.35
+key focus,3,36,8.35
+learning technology,1,36,25.05
+low SWAP,3,36,8.35
+low cost global navigation,4,36,6.26
+lunar presence,2,36,12.53
+lunar south polar region,4,36,6.26
+massive number,5,36,5.01
+network dynamics,2,36,12.53
+network transmission,4,36,6.26
+operational reliability,4,36,6.26
+pre compensation,2,36,12.53
+private investment,5,36,5.01
+processing efficiency,4,36,6.26
+pseudorange positioning,4,36,6.26
+relay selection,5,36,5.01
+scheduling framework,2,36,12.53
+solid fuel ramjet,4,36,6.26
+space endeavor,5,36,5.01
+system total electron content,5,36,5.01
+target pose,5,36,5.01
+testable prediction,2,36,12.53
+texas spoofing test battery,1,36,25.05
+time disturbance observer,2,36,12.53
+uncooperative spacecraft,3,36,8.35
+vast distance,5,36,5.01
+water vapor retrieval,3,36,8.35
+weighting strategy,1,36,25.05
+3GPP standard,1,35,24.36
+AI technology,3,35,8.12
+ID number,1,35,24.36
+ZTD estimation,3,35,8.12
+ZTD value,4,35,6.09
+adaptive mechanism,4,35,6.09
+bounding box,2,35,12.18
+column density ratio,4,35,6.09
+communication window,5,35,4.87
+complex challenge,5,35,4.87
+control profile,4,35,6.09
+electric pump,2,35,12.18
+emergency rescue,4,35,6.09
+equitable access,1,35,24.36
+forward neural network,4,35,6.09
+global broadband,2,35,12.18
+high precision GNS positioning,5,35,4.87
+historical event,5,35,4.87
+iGMAS,5,35,4.87
+image generation,4,35,6.09
+joint power,5,35,4.87
+k mean algorithm,1,35,24.36
+limited computational resource,4,35,6.09
+local optima,3,35,8.12
+mega satellite constellation,1,35,24.36
+multi GNS data,5,35,4.87
+navigation experiment,2,35,12.18
+network efficiency,2,35,12.18
+network integration,4,35,6.09
+network reliability,4,35,6.09
+non uniform traffic,4,35,6.09
+observation environment,5,35,4.87
+remote thing,1,35,24.36
+rich body,2,35,12.18
+scientific significance,1,35,24.36
+service mission,3,35,8.12
+space range error,5,35,4.87
+space weather HMI active,2,35,12.18
+spatiotemporal feature,3,35,8.12
+specific signal,5,35,4.87
+structural similarity,4,35,6.09
+swarm observation,5,35,4.87
+switching strategy,4,35,6.09
+synchronization accuracy,5,35,4.87
+systematic literature review,3,35,8.12
+task assignment,5,35,4.87
+turbulent magnetosheath,5,35,4.87
+urban planning,2,35,12.18
+user satisfaction,1,35,24.36
+vertical positioning accuracy,4,35,6.09
+ARTEMIS lunar,3,34,7.89
+GNS positioning method,1,34,23.66
+GPT2w,3,34,7.89
+ILP,4,34,5.92
+IXPE,1,34,23.66
+adaptive resource,5,34,4.73
+android device,3,34,7.89
+atmospheric reanalysis,2,34,11.83
+biosignature preservation,4,34,5.92
+calibration solution,1,34,23.66
+cislunar mission,5,34,4.73
+cost global navigation satellite,4,34,5.92
+crucial technology,5,34,4.73
+data routing,5,34,4.73
+day geomagnetic storm,3,34,7.89
+decimeter level positioning,5,34,4.73
+detection framework,4,34,5.92
+earth observation satellite scheduling,3,34,7.89
+eavesdropping,5,34,4.73
+environmental concern,4,34,5.92
+exoplanet habitability,3,34,7.89
+flexible deployment,2,34,11.83
+fold cross validation,2,34,11.83
+information infrastructure,5,34,4.73
+integer nonlinear programming problem,2,34,11.83
+interior point method,3,34,7.89
+international norm,1,34,23.66
+legal act,1,34,23.66
+level optimization,5,34,4.73
+link selection,3,34,7.89
+low time,5,34,4.73
+lunar activity,1,34,23.66
+lunar ice,3,34,7.89
+mahalanobis distance,2,34,11.83
+martian magnetotail,5,34,4.73
+melbourne wübbena,3,34,7.89
+methylation,5,34,4.73
+mission completion,4,34,5.92
+mission planning method,1,34,23.66
+model architecture,3,34,7.89
+observational gap,3,34,7.89
+optimal resource allocation,4,34,5.92
+policy recommendation,3,34,7.89
+post processed kinematic,4,34,5.92
+power flux density,3,34,7.89
+prescribed time,3,34,7.89
+printing technology,2,34,11.83
+promising architecture,4,34,5.92
+retrieval accuracy,2,34,11.83
+robotic assembly,4,34,5.92
+satellite collaborative,2,34,11.83
+secondary body,5,34,4.73
+situ resource utilisation,5,34,4.73
+spoofing technology,2,34,11.83
+technological process,2,34,11.83
+time high precision,3,34,7.89
+unique window,4,34,5.92
+user interference,4,34,5.92
+BD PPP,1,33,22.96
+DAVINCI,2,33,11.48
+DEGs,2,33,11.48
+MAVEN data,3,33,7.65
+SWA,5,33,4.59
+SWOT,3,33,7.65
+body wave,3,33,7.65
+constellation topology,4,33,5.74
+content delivery,4,33,5.74
+data exchange system,1,33,22.96
+defense mission,2,33,11.48
+delay requirement,4,33,5.74
+depth research,2,33,11.48
+dimensional electron density,4,33,5.74
+diverse space,2,33,11.48
+efficient resource management,4,33,5.74
+euclidean distance,2,33,11.48
+exploration extravehicular mobility unit,1,33,22.96
+extraterrestrial resource,4,33,5.74
+extreme weather event,4,33,5.74
+fusion technique,3,33,7.65
+high rate GNS,5,33,4.59
+hyperspectral camera,1,33,22.96
+ice ocean,3,33,7.65
+improvement rate,1,33,22.96
+imputation,3,33,7.65
+integrated access,3,33,7.65
+ionospheric TEC prediction,3,33,7.65
+jeff bezos,3,33,7.65
+key performance metrics,2,33,11.48
+laser inter satellite link,2,33,11.48
+local optimum,4,33,5.74
+meta signal,1,33,22.96
+meter level positioning,3,33,7.65
+midlatitude positive bay,4,33,5.74
+modern earth,5,33,4.59
+multi factor,5,33,4.59
+multiple scenario,2,33,11.48
+notable improvement,1,33,22.96
+observation accuracy,4,33,5.74
+optimal decision,3,33,7.65
+optimal routing,4,33,5.74
+planning scheme,5,33,4.59
+precoding design,4,33,5.74
+reflection signal,2,33,11.48
+sampling distance,2,33,11.48
+satellite communication scenario,2,33,11.48
+space optical communication,2,33,11.48
+stimson,1,33,22.96
+structural health monitoring,5,33,4.59
+system delay,3,33,7.65
+task scheduling problem,2,33,11.48
+technical reference,4,33,5.74
+terrestrial cellular network,4,33,5.74
+test verification,5,33,4.59
+traditional optimization,2,33,11.48
+türkiye,1,33,22.96
+umbriel,4,33,5.74
+uncalibrated phase delay,4,33,5.74
+vehicle experiment,4,33,5.74
+wider coverage,3,33,7.65
+3d positioning accuracy,1,32,22.27
+CNEOS,1,32,22.27
+GNS velocity,4,32,5.57
+ICME sheath,5,32,4.45
+IoRT,1,32,22.27
+POMDP,1,32,22.27
+PWV product,1,32,22.27
+SSIM,1,32,22.27
+active development,5,32,4.45
+alcor,1,32,22.27
+analog astronaut,1,32,22.27
+asteroid terrestrial impact,2,32,11.13
+burst detection,3,32,7.42
+calculation efficiency,1,32,22.27
+carrier phase residual,4,32,5.57
+computational task,3,32,7.42
+concealment,3,32,7.42
+connectivity solution,2,32,11.13
+constellation parameter,1,32,22.27
+coordinate formulation,1,32,22.27
+coverage time,5,32,4.45
+democratization,1,32,22.27
+detection problem,5,32,4.45
+discriminative,1,32,22.27
+dynamic satellite network,3,32,7.42
+efficient energy,3,32,7.42
+electromagnetic counterpart,1,32,22.27
+electronic warfare,5,32,4.45
+extensive attention,1,32,22.27
+frequency telescope,4,32,5.57
+generation wireless network,2,32,11.13
+hayabusa2 sample,3,32,7.42
+healthy participant,1,32,22.27
+high communication,1,32,22.27
+intelligence algorithm,2,32,11.13
+interdisciplinary collaboration,4,32,5.57
+internet coverage,2,32,11.13
+legal norm,1,32,22.27
+long term space exploration,4,32,5.57
+mainland china,5,32,4.45
+martian regolith simulant,4,32,5.57
+microbial survival,5,32,4.45
+minifilament eruption,2,32,11.13
+minor effect,5,32,4.45
+mouse model,4,32,5.57
+observation domain,2,32,11.13
+ocular change,4,32,5.57
+optimization theory,5,32,4.45
+outer space resource,2,32,11.13
+potential area,5,32,4.45
+precision point positioning,1,32,22.27
+present stage,5,32,4.45
+proxima centauri,3,32,7.42
+radargram,4,32,5.57
+radiation tolerance,4,32,5.57
+real world satellite,1,32,22.27
+relevant literature,3,32,7.42
+robust model,5,32,4.45
+signal bias,5,32,4.45
+similarity index,2,32,11.13
+single LEO,2,32,11.13
+transmission resource,3,32,7.42
+unmodeled error,3,32,7.42
+AR solution,5,31,4.31
+CASSIS,3,31,7.19
+CWT,3,31,7.19
+DBSCAN,2,31,10.79
+GNS coordinate time,2,31,10.79
+MICADO,3,31,7.19
+NGSO system,1,31,21.57
+SILICO,1,31,21.57
+UNOOSA,4,31,5.39
+ZTD model,3,31,7.19
+abiogenesis,2,31,10.79
+achievable data rate,1,31,21.57
+adaptive multi,5,31,4.31
+anti interference ability,5,31,4.31
+artificial origin,5,31,4.31
+atmospheric loading,4,31,5.39
+better convergence,3,31,7.19
+broader application,3,31,7.19
+communication distance,3,31,7.19
+communication reliability,5,31,4.31
+computation efficiency,4,31,5.39
+cone programming,5,31,4.31
+core structure,5,31,4.31
+dSTEC,3,31,7.19
+domestic law,1,31,21.57
+energy conversion rate,3,31,7.19
+enrichment analysis,1,31,21.57
+feature map,4,31,5.39
+flare prediction model,5,31,4.31
+global collaboration,3,31,7.19
+governance model,4,31,5.39
+great filter,2,31,10.79
+ground gateway,2,31,10.79
+headward fluid shift,2,31,10.79
+heterogeneous satellite network,1,31,21.57
+hindcast,2,31,10.79
+hydrothermal vent,5,31,4.31
+improved positioning accuracy,3,31,7.19
+intelligent decision,1,31,21.57
+inversion accuracy,2,31,10.79
+ionospheric environment,3,31,7.19
+joint task,1,31,21.57
+jovian auroral distribution experiment,1,31,21.57
+long period comet c,3,31,7.19
+low cost antenna,3,31,7.19
+luminosity function,5,31,4.31
+malicious attack,3,31,7.19
+management solution,3,31,7.19
+martian space,3,31,7.19
+mission planning problem,5,31,4.31
+mobile communication technology,2,31,10.79
+momentum enhancement,2,31,10.79
+navigation infrastructure,4,31,5.39
+network framework,2,31,10.79
+network security,5,31,4.31
+optimal mission,4,31,5.39
+optimal power allocation,5,31,4.31
+optimal system,3,31,7.19
+orbit task,3,31,7.19
+plant cultivation,5,31,4.31
+potential biomarker,5,31,4.31
+potential game,4,31,5.39
+reflector height,1,31,21.57
+regenerative payload,2,31,10.79
+repair method,3,31,7.19
+research note,2,31,10.79
+robust data,4,31,5.39
+satellite ground communication,1,31,21.57
+satellite identification,4,31,5.39
+service request,3,31,7.19
+software defined satellite network,4,31,5.39
+space gravitational wave,1,31,21.57
+space object detection,2,31,10.79
+space sphere,2,31,10.79
+spectrum monitoring,5,31,4.31
+static fire,5,31,4.31
+stationary point,4,31,5.39
+stellar intensity,5,31,4.31
+sustainable practice,1,31,21.57
+traditional terrestrial network,1,31,21.57
+validation set,2,31,10.79
+winchcombe,1,31,21.57
+x simulation,3,31,7.19
