@@ -280,61 +280,6 @@ Tests: `pytest` (only `tests/` is read; `archive/` is not)
   tied at the cut takes the largest of its chances from a, b and c, which makes the loose
   value a cautious estimate; this affects only lists that are cut, so never B2 or B3.
 
-## Absorption check (stage 13)
-
-Run after stage 08. For each checklist phrase, stage 13 finds the early papers that contain
-it, with the same counting code as stage 05 (the count must equal `early_abstracts`, or the
-stage stops with an error), and the B2 topic of each paper. Each phrase gets exactly one
-label:
-
-| Label | Definition |
-|-------|------------|
-| kept | the phrase is in B2's list (exact match, as in stage 12) |
-| absorbed | not kept, and all its early papers are in B2 topics |
-| set aside | not kept, and all its early papers are B2 outliers (topic -1) |
-| mixed | not kept, with papers in both |
-
-For every phrase that is not kept it records whether B3 lists it, and for every phrase
-whether B2 has it by loose match. `labels.csv` gives the number and share of phrases per
-label; `outliers.csv` gives the share of all early papers that are B2 outliers, as a point
-of comparison. Only saved topic assignments, topic words and cleaned lists are read:
-BERTopic is not run again. No method reads this stage's output or the checklist.
-- Limits: the checklist covers only phrases that became common, some of them are ordinary
-  expressions and not concepts, and the result says nothing about how many poor phrases a
-  method lists. Tagging errors can add or lose phrases. Phrases with a participle, such as
-  "distributed aperture", may be missed. Some general noun phrases may remain. Concepts that are also everyday words (such as "congestion") are missed.
-  Issues without a fixed phrase cannot be found. Phrases with a number word, such as
-  "three body problem" and "first light", are missed because number words are stopwords.
-
-## Known properties of the methods
-
-- Ties in every ranking (each method's candidate list, the clean-up and the
-  comparison) are broken in a random order drawn with `project.seed`, not
-  alphabetically (`src/text.py`, `rank_phrases`).
-- Clean-up (stage 08) replaces a short form by its full form across the corpus only
-  when the corpus mostly writes that word as an abbreviation, the definitions agree
-  (`abbreviation_full_form_min_share`) and at least
-  `abbreviation_min_defining_papers` (2) different papers use that full form. Inside
-  a paper that defines a short form, only occurrences with two or more capital
-  letters count as mentions of the full form.
-- A plural becomes singular only if the singular occurs at least
-  `singular_min_share` (5%) as often as the plural, so "mars" does not become "mar".
-
-## Settings to report
-
-These settings change what a method can find and should be stated with any result:
-
-- The shared `stopwords.txt` for B2, B3 and the checklist.
-- `windows`, and everything under `checklist` and `evaluate`.
-- `bertopic.embedding_model` (SciTBERT-2015-CI), `bertopic.top_n_words` (30),
-  `bertopic.contained_min_share` (0.8), `bertopic.keep_words` (10) and the word
-  counter (`bertopic.vectorizer`) for B2 and B3.
-- `bertopic.b2.hdbscan` (min_cluster_size 10, min_samples null) for B2.
-- `bertopic.b3.hdbscan` (min_cluster_size 5, min_samples 1) and `bertopic.b3.min_papers`
-  (20) for B3.
-- `own_method` for E1: `k` (3; the k = 5 run is kept in `data/archive_k5_run/`), `similarity_percentile` (95), `random_pairs`, the seeds and
-  `random_seeds` (20 random lists).
-
 ## E1 (stage 06)
 
 E1 looks for small groups of papers among the ones B2 left as outliers. B3 regroups the
