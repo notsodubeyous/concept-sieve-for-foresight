@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.text import build_text, find_keywords, found_by, keyword_key, keyword_pattern, keyword_prefixes
+from src.text import build_text, clean_processing_text, find_keywords, found_by, keyword_key, keyword_pattern, keyword_prefixes
 
 KEYWORDS = ["space debris", "active debris removal", "debris removal", "on-orbit servicing", "cubesat",
             "space robot", "space robotics"]
@@ -55,3 +55,48 @@ def test_build_text_title_only_and_abstract_only():
     assert build_text("", "We study debris.", use_title=True) == ("We study debris.", 0)
     assert build_text("Space Debris", "We study debris.", use_title=False) == ("We study debris.", 0)
     assert build_text("", "", use_title=True) == ("", 0)
+
+
+CLEAN = {"remove_latex": True, "max_inline_math_chars": 200, "remove_urls_emails": True, "normalise_dashes": True,
+         "section_separator": "%%%%"}
+
+
+def test_clean_removes_latex_and_keeps_length():
+    text = r"A flux of $S_{\rm 1}=0.3\pm0.1$ mJy at $z$ near \(x^2\) and \[y\] with \tau decay."
+    cleaned, changed = clean_processing_text(text, CLEAN)
+    assert len(cleaned) == len(text) and changed["latex"]
+    assert "$" not in cleaned and "\\" not in cleaned and "mJy" in cleaned and "decay" in cleaned
+
+
+def test_clean_keeps_dollar_amounts():
+    text = "It costs $5 million and $3 more."
+    assert clean_processing_text(text, CLEAN)[0] == text
+
+
+def test_clean_removes_urls_and_emails():
+    text = "Data at https://doi.org/10.5281/zenodo.1. Contact a.b@c-d.org now."
+    cleaned, changed = clean_processing_text(text, CLEAN)
+    assert "doi" not in cleaned and "@" not in cleaned and changed["urls_emails"]
+    assert cleaned.split() == ["Data", "at", ".", "Contact", "now."]
+
+
+def test_clean_normalises_dashes():
+    cleaned, _ = clean_processing_text("Earth\u2013Moon, low\u2010Earth, \u2212 5, a\u2014b", CLEAN)
+    assert cleaned == "Earth-Moon, low-Earth, - 5, a-b"
+
+
+def test_section_separator_is_blanked_and_length_kept():
+    text = "Introduction.%%%%Methods are new."
+    clean, changed = clean_processing_text(text, CLEAN)
+    assert clean == "Introduction.    Methods are new." and len(clean) == len(text)
+    assert changed["section_separators"]
+
+
+def test_language_filter():
+    from src.config import load_config
+    from src.text import is_english
+    settings = load_config()["text"]["language_filter"]
+    assert is_english("We study the orbit of a small satellite and its decay.", settings)
+    assert not is_english("北斗卫星伪距观测值存在一类与卫星相关的系统误差", settings)
+    assert not is_english("En este trabajo se presenta un estudio de la dinámica orbital de los satélites.", settings)
+    assert not is_english("Wir untersuchen die Umlaufbahn eines kleinen Satelliten und seinen Zerfall.", settings)

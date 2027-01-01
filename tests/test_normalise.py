@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.normalise import (BOUNDARY, build_resources, canonical_phrase, clean_phrase, find_abbreviations,
+from src.normalise import (BOUNDARY, match_key, build_resources, canonical_phrase, clean_phrase, find_abbreviations,
                            looks_like_abbreviation, normalised_copy, segmented_tokens, singularise, tokenize,
                            vectorizer_tokens, vocabulary_term)
 
@@ -14,7 +14,7 @@ CLEANUP_SETTINGS = {
     "singular_min_word_length": 3,
     "singular_keep_endings": ["ss", "us", "is", "ics"],
     "singular_exceptions": ["news", "series", "species"],
-    "join_min_count": 2,
+
     "abbreviation_full_form_min_share": 0.8,
 }
 
@@ -67,8 +67,12 @@ def test_singular_plural():
 def test_hyphen_and_spacing_variants():
     r = resources()
     assert canonical_phrase("low-Earth orbit", r) == canonical_phrase("low Earth orbit", r) == "low earth orbit"
-    assert canonical_phrase("micro satellite", r) == "microsatellite"
-    assert canonical_phrase("micro-satellites", r) == "microsatellite"
+    # a hyphen becomes a space and words are never joined; spacing variants share the matching key
+    assert canonical_phrase("micro satellite", r) == "micro satellite"
+    assert canonical_phrase("micro-satellites", r) == "micro satellite"
+    assert canonical_phrase("low-ionization", r) == "low ionization"
+    keys = {match_key(canonical_phrase(p, r).split()) for p in ["micro satellite", "micro-satellite", "microsatellite"]}
+    assert keys == {"microsatellite"}
 
 
 def test_schwartz_hearst_long_form_then_short_form():
@@ -119,3 +123,16 @@ def test_normalised_copy_maps_back_to_original_positions():
     assert [normalised for normalised, *_ in copy] == ["LEO", "satellite", "on", "orbit"]
     for normalised, original, start, end, _ in copy:
         assert text[start:end] == original
+
+
+def test_long_form_starts_after_slash_or_bracket():
+    text = ("using the Stratospheric Observatory for Infrared Astronomy (SOFIA)/High-resolution "
+            "Airborne Wideband Camera+ (HAWC+) and")
+    assert ("HAWC+", "High-resolution Airborne Wideband Camera+") in find_abbreviations(text)
+
+
+def test_short_form_rules():
+    assert find_abbreviations("the axis of symmetry (asymmetry) is") == []           # no capital letter
+    assert find_abbreviations("low Earth orbit (LEO sat) is") == []                  # two tokens
+    assert find_abbreviations("a very long name here (ABCDEFGHIJK) is") == []        # 11 characters
+    assert find_abbreviations("coronal mass ejections (CMEs) are") == [("CMEs", "coronal mass ejections")]

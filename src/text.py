@@ -2,6 +2,8 @@
 
 import re
 
+import numpy as np
+
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, CountVectorizer
 
 from src.normalise import BOUNDARY, vectorizer_tokens, vocabulary_term
@@ -42,6 +44,78 @@ def build_text(title, abstract, use_title):
         return title, len(title)
     text = f"{title}. {abstract}"
     return text, len(text) - len(abstract)
+
+
+# ---------------------------------------------------------------------------
+# Cleaning the processing text (stage 02)
+# ---------------------------------------------------------------------------
+# Every step keeps the length of the text: removed parts are replaced by spaces
+# and dashes by one hyphen, so character positions in the processing text are
+# also positions in the original text. A run of two or more spaces therefore
+# marks removed text, and no phrase may cross it (see src/normalise.py,
+# segmented_tokens).
+
+DISPLAY_MATH = re.compile(r"\$\$.+?\$\$|\\\[.+?\\\]|\\\(.+?\\\)", re.DOTALL)
+INLINE_MATH = re.compile(r"\$([^$]+)\$")
+MATH_SIGNS = re.compile(r"[\\^_{}=]")
+LATEX_COMMAND = re.compile(r"\\(?:[A-Za-z]+\*?|[^A-Za-z\s])")   # \tau, \mathrm, \%, \,
+URL = re.compile(r"(?:https?://|www\.)\S+?(?=[.,;:)\]]*(?:\s|$))")
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+DASHES = re.compile("[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d]")
+LETTER = re.compile(r"[^\W\d_]")
+LATIN_LETTER = re.compile("[A-Za-z\u00c0-\u024f]")
+LATIN_WORD = re.compile("[A-Za-z\u00c0-\u024f]+")
+
+
+def blank(match):
+    """Replace a match by spaces of the same length."""
+    return " " * len(match.group())
+
+
+def is_inline_math(content, max_chars):
+    """'$...$' counts as math when it holds a math sign (backslash, ^, _, braces, =)
+    or no space ('$x$', '$10$'); '$5 million and $' does not."""
+    return len(content) <= max_chars and (bool(MATH_SIGNS.search(content)) or not any(c.isspace() for c in content))
+
+
+def clean_processing_text(text, settings):
+    """Remove LaTeX math and commands, URLs and email addresses, and turn every
+    dash variant into a plain hyphen. Returns (clean text, {step: changed?}).
+    The clean text has the same length as the input."""
+    changed = {}
+    if settings["remove_latex"]:
+        new = DISPLAY_MATH.sub(blank, text)
+        new = INLINE_MATH.sub(lambda m: blank(m) if is_inline_math(m.group(1), settings["max_inline_math_chars"])
+                              else m.group(), new)
+        new = LATEX_COMMAND.sub(blank, new)
+        changed["latex"], text = new != text, new
+    if settings["remove_urls_emails"]:
+        new = EMAIL.sub(blank, URL.sub(blank, text))
+        changed["urls_emails"], text = new != text, new
+    if settings["normalise_dashes"]:
+        new = DASHES.sub("-", text)
+        changed["dashes"], text = new != text, new
+    if settings["section_separator"]:
+        new = text.replace(settings["section_separator"], " " * len(settings["section_separator"]))
+        changed["section_separators"], text = new != text, new
+    return text, changed
+
+
+def english_shares(text, english_words):
+    """Two signs that a text is English: the share of its letters written in the
+    Latin alphabet, and the share of its Latin-alphabet words found in english_words."""
+    letters = LETTER.findall(text)
+    latin_share = len(LATIN_LETTER.findall(text)) / len(letters) if letters else 0.0
+    words = LATIN_WORD.findall(text.lower())
+    word_share = sum(word in english_words for word in words) / len(words) if words else 0.0
+    return latin_share, word_share
+
+
+def is_english(text, settings):
+    """True when both shares of english_shares reach the minimums in text.language_filter."""
+    latin_share, word_share = english_shares(text, set(settings["english_words"]))
+    return (latin_share >= settings["min_latin_letter_share"]
+            and word_share >= settings["min_english_word_share"])
 
 
 def period_labels(start_year, end_year, length_years):
@@ -88,7 +162,9 @@ def token_symbol(token, settings):
     H = head word (also allowed as modifier), M = modifier, - = hyphen inside a word,
     C = connector word, O = anything else.
     A token is a modifier when its coarse word type (pos_, e.g. ADJ, NUM) is in
-    modifier_pos or its fine-grained tag (tag_, e.g. VBN, VBG) is in modifier_tags.
+    modifier_pos, or when its fine-grained tag (tag_, e.g. VBN, VBG) is in
+    modifier_tags and its dependency label (dep_) is in modifier_tags_dep (amod:
+    'the measured values' yes, 'the data obtained by' no).
     Only word types in head_pos can end a phrase, so a number (NUM) or a participle
     can come before a noun ("3D printing", "tethered satellite") but never ends one.
     A number is a modifier only when it has at least one digit and one letter
@@ -100,7 +176,9 @@ def token_symbol(token, settings):
         return "H"
     if token.pos_ == "NUM" and not has_digit_and_letter(number_word(token)):
         return "O"
-    if token.pos_ in settings["modifier_pos"] or token.tag_ in settings["modifier_tags"]:
+    if token.pos_ in settings["modifier_pos"]:
+        return "M"
+    if token.tag_ in settings["modifier_tags"] and token.dep_ in settings["modifier_tags_dep"]:
         return "M"
     if token.text in HYPHENS and not token.whitespace_ and token.i > 0 and not token.nbor(-1).whitespace_:
         return "-"
@@ -150,16 +228,30 @@ def light_form(phrase):
     return clean_whitespace(INNER_HYPHEN.sub(" ", phrase.lower()))
 
 
-def aggregate_doc_scores(doc_scores, how):
+def rank_phrases(candidates, seed):
+    """Sort candidates by score, highest first. Phrases with the same score are put
+    in a random order drawn with the seed, so ties are not ordered alphabetically.
+
+    The random order depends only on the set of phrases and the seed (not on the
+    order of the input rows), so the same list always gets the same ranking.
+    Used by every method and by stages 08 and 11.
+    """
+    ordered = candidates.sort_values("phrase").reset_index(drop=True)
+    tie_breaker = np.random.default_rng(seed).permutation(len(ordered))
+    ordered = ordered.assign(_tie=tie_breaker).sort_values(["score", "_tie"], ascending=[False, True])
+    return ordered.drop(columns="_tie").reset_index(drop=True)
+
+
+def aggregate_doc_scores(doc_scores, how, seed):
     """Turn per-document scores (columns doc_id, phrase, score) into one score per phrase.
 
     how: 'max', 'mean' or 'sum'. Returns a DataFrame with columns phrase, score,
-    sorted by score (highest first) and then phrase.
+    ranked with rank_phrases.
     """
     if how not in ("max", "mean", "sum"):
         raise ValueError(f"aggregation must be max, mean or sum, got {how!r}")
     result = doc_scores.groupby("phrase", as_index=False)["score"].agg(how)
-    return result.sort_values(["score", "phrase"], ascending=[False, True]).reset_index(drop=True)
+    return rank_phrases(result, seed)
 
 
 def load_stopwords(name):

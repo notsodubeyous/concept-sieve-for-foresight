@@ -13,7 +13,7 @@ CLEANUP_SETTINGS = {
     "singular_min_word_length": 3,
     "singular_keep_endings": ["ss", "us", "is", "ics"],
     "singular_exceptions": [],
-    "join_min_count": 2,
+
     "abbreviation_full_form_min_share": 0.8,
 }
 FORM_COUNTS = [
@@ -99,3 +99,24 @@ def test_section_of_mentions():
     sections = [section_of(start, abstract_start)
                 for _, start, _, _ in find_mentions(text, index, max_tokens, resources(), abstract_start)]
     assert sections == ["title", "abstract"]
+
+
+def test_no_match_across_removed_text():
+    # stage 02 replaces removed LaTeX by spaces; two or more spaces are a boundary
+    text = "magnetic          field and magnetic field"
+    index, max_tokens = build_phrase_index(["magnetic field"])
+    found = find_mentions(text, index, max_tokens, resources())
+    assert [start for _, start, _, _ in found] == [text.rindex("magnetic")]
+
+
+def test_phrase_shown_with_a_space_is_found_in_every_spelling():
+    text = "A micro satellite, a microsatellite and a micro-satellite were launched."
+    found = mentions(text, ["micro satellite"])
+    assert [m for _, m in found] == ["micro satellite", "microsatellite", "micro-satellite"]
+
+
+def test_two_methods_with_different_spacing_are_both_found():
+    text = "Microsatellites are small."
+    index, max_tokens = build_phrase_index(["micro satellite", "microsatellite"])
+    found = sorted(phrase for phrase, _, _, _ in find_mentions(text, index, max_tokens, resources()))
+    assert found == ["micro satellite", "microsatellite"]

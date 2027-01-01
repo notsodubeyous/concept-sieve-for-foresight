@@ -6,6 +6,12 @@
   abstract alone when it is false; abstract_start is the character offset in
   text where the abstract begins (equal to the length of text when there is
   no abstract), so later stages can tell title mentions from abstract mentions
+- cleans that text (text.clean): removes LaTeX math ($...$, $$...$$, \\(...\\),
+  \\[...\\]) and LaTeX commands (\\tau), URLs and email addresses, and turns every
+  Unicode hyphen or dash into '-', and blanks the "%%%%" that OpenAlex puts
+  between abstract sections. Removed parts become spaces, so the length and
+  all character positions stay the same as in text_original (the text before
+  cleaning); later stages treat two or more spaces as a phrase boundary
 - keeps id, title, year, abstract, topics (all levels) and referenced works
 - assigns each work to a period
 - records where each work came from: found_by is 'topic' (primary topic in
@@ -15,10 +21,16 @@
 - recases titles written in ALL CAPS or Title Case (src/recase.py) when
   text.recase_titles.enabled is true: title_recased holds the recased title,
   or nothing when the title was left as it is. Stages 03 and 04 give spaCy the
-  text with this title; text itself is unchanged. The spelling counts come from
+  text with this title; text itself is unchanged. Recasing reads the cleaned
+  title and abstract (from text). The spelling counts come from
   the full corpus once data/interim/works_full.parquet exists, otherwise from
   this run, and are cached in data/interim/spellings_<run or full>.parquet
 - drops works outside the years, works with no text, and duplicates
+- drops works that are not English (text.language_filter): the abstract (or the
+  title, when there is no abstract) must be mostly Latin letters and contain enough
+  common English words (text.language_filter.english_words); the number dropped and some examples are logged
+- document_types: logs how many works each type outside document_types.allowed
+  would remove, and removes them only when document_types.apply is true
 
 Input:  data/raw/works_raw_<run>.jsonl.gz
 Output: data/interim/works_<run>.parquet
@@ -42,8 +54,8 @@ from src.io import read_jsonl_gz, read_parquet, write_parquet
 from src.logging_setup import setup_logging
 from src.recase import (ALL_CAPS, TITLE_CASE, load_or_build_spellings, recase_title, spelling_lookup,
                         title_style)
-from src.text import (assign_period, build_text, clean_whitespace, find_keywords, found_by, keyword_key,
-                      keyword_pattern, keyword_prefixes, load_stopwords, rebuild_abstract)
+from src.text import (assign_period, build_text, clean_processing_text, clean_whitespace, find_keywords, found_by,
+                      is_english, keyword_key, keyword_pattern, keyword_prefixes, load_stopwords, rebuild_abstract)
 
 STAGE = "02_prepare"
 
@@ -108,6 +120,62 @@ def add_provenance(works, config):
     return works.assign(found_by=sources, matched_keywords=matched)
 
 
+def clean_texts(works, config, logger):
+    """Clean text (see module docstring); keep the text before cleaning in text_original."""
+    settings = config["text"]["clean"]
+    cleaned, changed = [], {}
+    for text in works["text"]:
+        new_text, steps = clean_processing_text(text, settings)
+        cleaned.append(new_text)
+        for step, was_changed in steps.items():
+            changed[step] = changed.get(step, 0) + was_changed
+    logger.info("Cleaning settings: %s", settings)
+    for step, label in (("latex", "LaTeX math or commands removed"), ("urls_emails", "URLs or email addresses removed"),
+                        ("dashes", "dashes turned into hyphens"),
+                        ("section_separators", "section separators removed")):
+        if step in changed:
+            logger.info("Works with %s: %d of %d", label, changed[step], len(works))
+    return works.assign(text_original=works["text"], text=cleaned)
+
+
+def drop_non_english(works, config, logger):
+    """Drop works whose abstract (or title, when there is no abstract) is not English."""
+    settings = config["text"]["language_filter"]
+    if not settings["enabled"]:
+        logger.info("Language filter: off")
+        return works
+    checked = [text[start:] if start < len(text) else text
+               for text, start in zip(works["text"], works["abstract_start"])]
+    english = pd.Series([is_english(text, settings) for text in checked], index=works.index)
+    logger.info("Language filter settings: %s", settings)
+    logger.info("Dropped %d of %d works that are not English", int((~english).sum()), len(works))
+    for doc_id, title in zip(works.loc[~english, "doc_id"].head(10), works.loc[~english, "title"].head(10)):
+        logger.info("  not English: %s %s", doc_id, str(title)[:80])
+    return works[english]
+
+
+def filter_document_types(works, config, logger):
+    """Log how many works each type outside document_types.allowed removes; remove them if apply is true."""
+    settings = config["document_types"]
+    excluded = works.loc[~works["type"].isin(settings["allowed"]), "type"]
+    logger.info("Document types: allowed %s, apply=%s", settings["allowed"], settings["apply"])
+    logger.info("Works per type: %s", works["type"].value_counts().to_dict())
+    logger.info("Works an excluded type would remove: %d of %d, per type %s",
+                len(excluded), len(works), excluded.value_counts().to_dict())
+    if not settings["apply"]:
+        logger.info("Document type filter not applied (document_types.apply is false)")
+        return works
+    return works[works["type"].isin(settings["allowed"])]
+
+
+def cleaned_title_and_abstract(works):
+    """Title and abstract as they appear in the cleaned text (text starts with the title)."""
+    titles = [text[:len(title)] if start > 0 else "" for text, title, start
+              in zip(works["text"], works["title"], works["abstract_start"])]
+    abstracts = [text[start:] for text, start in zip(works["text"], works["abstract_start"])]
+    return works[["doc_id"]].assign(title=titles, abstract=abstracts)
+
+
 def add_recased_titles(works, config, force, logger):
     """Add title_recased (see module docstring) and log how many titles were recased."""
     settings = config["text"]["recase_titles"]
@@ -117,7 +185,8 @@ def add_recased_titles(works, config, force, logger):
         return works.assign(title_recased=None)
 
     stopwords = load_stopwords(settings["stopwords"])
-    styles = [title_style(title, stopwords, settings) for title in works["title"]]
+    clean = cleaned_title_and_abstract(works)
+    styles = [title_style(title, stopwords, settings) for title in clean["title"]]
     with_title = max(int((works["title"] != "").sum()), 1)
     for style, label in ((ALL_CAPS, "ALL CAPS"), (TITLE_CASE, "Title Case")):
         count = styles.count(style)
@@ -125,18 +194,19 @@ def add_recased_titles(works, config, force, logger):
 
     full_works = repo_path(config["paths"]["interim"]) / "works_full.parquet"
     if is_sample_run(config) and full_works.exists():
-        source = read_parquet(full_works, columns=["doc_id", "title", "abstract"])
+        source = cleaned_title_and_abstract(read_parquet(full_works, columns=["doc_id", "title", "text",
+                                                                               "abstract_start"]))
         cache_path = repo_path(config["paths"]["interim"]) / "spellings_full.parquet"
         logger.info("Spelling counts: from the full corpus (%s)", full_works)
     else:
-        source = works[["doc_id", "title", "abstract"]]
+        source = clean
         cache_path = data_file(config, "interim", "spellings")
         logger.info("Spelling counts: from this run's works")
     spellings = load_or_build_spellings(source, cache_path, stopwords, settings, force, logger)
     abstract_spelling, capital_in_titles = spelling_lookup(spellings)
 
     recased, titles_changed, words_changed = [], 0, 0
-    for title, style in zip(works["title"], styles):
+    for title, style in zip(clean["title"], styles):
         new_title, changed = recase_title(title, style, abstract_spelling, capital_in_titles)
         recased.append(new_title if changed else None)
         titles_changed += bool(changed)
@@ -186,9 +256,12 @@ def main():
     works = works[works["period"].notna()]
     logger.info("Dropped %d works outside the years", before - len(works))
 
+    works = clean_texts(works, config, logger)
     before = len(works)
     works = works[works["text"].str.strip() != ""]
     logger.info("Dropped %d works with no text", before - len(works))
+    works = drop_non_english(works, config, logger)
+    works = filter_document_types(works, config, logger)
     title_only = int((works["abstract"] == "").sum())
     logger.info("Works with a title but no abstract (text = title only): %d", title_only)
 

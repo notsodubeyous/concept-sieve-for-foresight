@@ -88,7 +88,7 @@ Tests: `pytest tests`
 | Stage | Output |
 |-------|--------|
 | 01 collect | `data/raw/works_raw_<run>.jsonl.gz` raw OpenAlex records (full runs also keep `data/raw/parts/`) |
-| 02 prepare | `data/interim/works_<run>.parquet` id, title, year, period, abstract, text (title + ". " + abstract when `text.use_title` is true), abstract_start (offset of the abstract in text), title_recased (ALL CAPS and Title Case titles recased for spaCy only, see `src/recase.py`), topics, referenced works, found_by, matched_keywords |
+| 02 prepare | `data/interim/works_<run>.parquet` id, title, year, period, abstract, text (title + ". " + abstract when `text.use_title` is true, with LaTeX, URLs and email addresses replaced by spaces and dashes turned into hyphens; same length as text_original), text_original, abstract_start (offset of the abstract in text), title_recased (ALL CAPS and Title Case titles recased for spaCy only, see `src/recase.py`), topics, referenced works, found_by, matched_keywords |
 | 03 nlp | sentences, noun phrases, word-form counts, abbreviation definitions in `data/interim/` |
 | 04-07 extract | `data/interim/candidates_raw_<method>_<run>.parquet` (phrase, score) |
 | 08 clean-up | `data/processed/candidates_clean_<method>_<run>.parquet` (phrase, score, n_variants) |
@@ -96,6 +96,32 @@ Tests: `pytest tests`
 | 10 frequency | `data/processed/frequency_<method>_<run>.parquet`, `outputs/tables/frequency_bands_<run>.csv` |
 | 11 compare | `outputs/tables/compare_<run>/` Jaccard tables and unique phrases per list size |
 | 12 evaluate | not designed yet (placeholder) |
+
+## Known properties of the methods
+
+- E1 (RAKE) favours long phrases. A phrase's score is the sum of its word scores
+  (degree divided by frequency within the document), so a four-word phrase that
+  occurs once usually beats a shorter one, and many phrases share the top score
+  (with `rake.max_words` 4 the maximum is 16). This is how RAKE is defined and is
+  left unchanged. Word scores are computed from all word runs of a document,
+  including runs longer than `rake.max_words`, which only limits which runs
+  become candidates.
+- Ties in every ranking (each method's candidate list, the clean-up and the
+  comparison) are broken in a random order drawn with `project.seed`, not
+  alphabetically (`src/text.py`, `rank_phrases`).
+- E1 keeps hyphenated words whole during extraction ('low-ionization' is one
+  word for RAKE and for the grammar patterns), so a hyphen never cuts a phrase.
+  Word runs and pattern matches longer than `rake.max_words` are dropped, not cut.
+  Hyphens become spaces only in stage 08, as for every other method.
+
+## Settings to report
+
+These settings change what a method can find and should be stated with any result:
+
+- `keybert.top_n` (default 10): the number of phrases KeyBERT keeps per document.
+  E2 can never produce more than `top_n` phrases from one abstract, so this setting
+  caps the size of E2's list (at most `top_n` times the number of documents) and
+  decides how many of an abstract's rarer phrases can enter it.
 
 ## Extra checks (not part of the pipeline)
 
