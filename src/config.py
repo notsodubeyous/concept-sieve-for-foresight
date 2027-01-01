@@ -9,10 +9,19 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG_PATH = REPO_ROOT / "config.yaml"
 
 
-def load_config(config_path=DEFAULT_CONFIG_PATH):
-    """Read config.yaml and the .env file it points to. Returns the config as a dict."""
+def load_config(config_path=DEFAULT_CONFIG_PATH, window="early"):
+    """Read config.yaml and the .env file it points to. Returns the config as a dict.
+
+    window: 'early' (the papers every method reads) or 'late' (papers that are only
+    counted, for the checklist of stage 05). It sets config['window'] and
+    config['years'], so every later step works on that window and its file names.
+    """
     with open(config_path, encoding="utf-8") as f:
         config = yaml.safe_load(f)
+    if window not in config["windows"]:
+        raise ValueError(f"Unknown window {window!r}. Known windows: {list(config['windows'])}")
+    config["window"] = window
+    config["years"] = dict(config["windows"][window])
 
     env_path = repo_path(config["paths"]["env_file"])
     if env_path.exists():
@@ -41,15 +50,16 @@ def is_sample_run(config):
 
 
 def run_label(config):
-    """Short label used in output file names, so sample and full runs never overwrite each other."""
+    """Short label used in output file names, so windows, sample runs and full runs never
+    overwrite each other: 'early_sample5000_seed42', 'late_full'."""
     if is_sample_run(config):
-        return f"sample{config['project']['sample_size']}_seed{config['project']['seed']}"
-    return "full"
+        return f"{config['window']}_sample{config['project']['sample_size']}_seed{config['project']['seed']}"
+    return f"{config['window']}_full"
 
 
 def data_file(config, folder, name, extension="parquet"):
     """Path of a data file, for example data_file(config, 'interim', 'works') ->
-    data/interim/works_sample2000_seed42.parquet."""
+    data/interim/works_early_sample2000_seed42.parquet."""
     return repo_path(config["paths"][folder]) / f"{name}_{run_label(config)}.{extension}"
 
 

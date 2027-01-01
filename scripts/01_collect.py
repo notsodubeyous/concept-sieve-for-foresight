@@ -14,11 +14,15 @@ part is saved at once to data/raw/parts/ with its filter, so a run stopped by th
 OpenAlex daily budget can be started again and skips finished parts. A part whose
 filter changed is downloaded again. --force downloads every part again.
 
-Output: data/raw/works_raw_<run>.jsonl.gz with the raw OpenAlex records.
+The two windows (windows in config.yaml) are downloaded separately with --window. The
+yearly parts of a full run are shared, since a part depends only on its year and filter.
+
+Output: data/raw/works_raw_<run>.jsonl.gz with the raw OpenAlex records; <run> starts
+with the window.
 Abstracts stay as inverted indexes here; stage 02 rebuilds the text.
 
 Usage:
-    python scripts/01_collect.py [--force] [--config path/to/config.yaml]
+    python scripts/01_collect.py [--window early|late] [--force] [--config path/to/config.yaml]
 """
 
 import argparse
@@ -39,6 +43,8 @@ STAGE = "01_collect"
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--window", choices=["early", "late"], default="early",
+                        help="Which papers: early (read by every method) or late (only counted). Default: early.")
     parser.add_argument("--force", action="store_true", help="Run even if the output already exists.")
     parser.add_argument("--config", default=DEFAULT_CONFIG_PATH, help="Path to config.yaml.")
     return parser.parse_args()
@@ -46,10 +52,11 @@ def parse_args():
 
 def main():
     args = parse_args()
-    config = load_config(args.config)
+    config = load_config(args.config, args.window)
     logger = setup_logging(STAGE, repo_path(config["paths"]["logs"]))
     start_time = time.time()
-    logger.info("Starting %s", STAGE)
+    logger.info("Starting %s (window: %s, %s-%s)", STAGE, args.window,
+                config["years"]["start"], config["years"]["end"])
 
     output_path = repo_path(config["paths"]["raw"]) / f"works_raw_{run_label(config)}.jsonl.gz"
     if output_path.exists() and not args.force:

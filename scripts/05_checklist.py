@@ -1,0 +1,164 @@
+"""Stage 05: build the checklist that stage 12 uses to compare the methods.
+
+The checklist holds the phrases that were rare in the early window and common in the
+late one. It is made by plain counting and never reads any method's output, so it
+favours no method. Run it before the methods, and settle its settings
+(checklist in config.yaml) before looking at any method's result.
+
+Steps
+1. Find every phrase of min_words to max_words words, with no stopword or punctuation
+   inside, that is common in the late window.
+2. Count the early abstracts that mention it. Keep it when that number is in
+   early_abstracts. Phrases with no early mention are left out, because no method could
+   have found them.
+3. Keep it when enough late abstracts mention it and its share of all abstracts grew.
+4. Drop phrases that fail the shared phrase filter (cleanup.phrase_filter), phrases of
+   general academic wording (general_words.txt, edge_words.txt) and pieces of longer
+   checklist phrases.
+
+Both windows are normalised with the early window's word counts, the same ones stage 08
+uses for the methods.
+
+Input:  data/interim/works_<early run>.parquet, works_<late run>.parquet
+        data/interim/token_forms_<early run>.parquet, abbreviations_<early run>.parquet
+Output: data/processed/checklist_<early run>.parquet
+            phrase, early_abstracts, late_abstracts, growth
+        outputs/tables/checklist_<early run>/checklist.csv   the same table
+        outputs/tables/checklist_<early run>/dropped.csv     every phrase that passed the counts but was
+                                                             dropped in step 4, with the reason
+        outputs/tables/checklist_<early run>/sizes.csv       checklist size for other late cut-offs
+
+Usage:
+    python scripts/05_checklist.py [--force] [--config path/to/config.yaml]
+"""
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import pandas as pd
+
+from src.checklist import document_phrases, documents_with, find_fragments, frequent_phrases, general_wording
+from src.config import DEFAULT_CONFIG_PATH, data_file, load_config, read_list_file, repo_path, run_label
+from src.io import iter_parquet_batches, write_parquet
+from src.logging_setup import setup_logging
+from src.normalise import keep_phrase, load_resources
+from src.text import load_stopwords
+
+STAGE = "05_checklist"
+COLUMNS = ["phrase", "early_abstracts", "late_abstracts", "growth"]
+
+
+def reader(path, batch_size):
+    """A function that gives a new iterator of (text, abstract_start) over a works file."""
+    def read():
+        for works in iter_parquet_batches(path, batch_size, columns=["text", "abstract_start"]):
+            for text, abstract_start in zip(works["text"], works["abstract_start"]):
+                yield text, int(abstract_start)
+    return read
+
+
+def drop_reasons(table, late_documents, settings, phrase_filter, general_words, edge_words):
+    """Why each phrase of the table is dropped in step 4 (None = kept), as a list."""
+    reasons = {}
+    for phrase in table["phrase"]:
+        if not keep_phrase(phrase, phrase, phrase_filter):
+            reasons[phrase] = "phrase filter"
+        else:
+            reason = general_wording(phrase, general_words, edge_words)
+            if reason:
+                reasons[phrase] = reason
+    left = {phrase: late_documents[phrase] for phrase in table["phrase"] if phrase not in reasons}
+    for fragment, longer in find_fragments(left, settings["fragment_min_share"]).items():
+        reasons[fragment] = f"part of: {longer}"
+    return [reasons.get(phrase) for phrase in table["phrase"]]
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--force", action="store_true", help="Run even if the output already exists.")
+    parser.add_argument("--config", default=DEFAULT_CONFIG_PATH, help="Path to config.yaml.")
+    return parser.parse_args()
+
+
+def main():
+    args = parse_args()
+    early, late = load_config(args.config, "early"), load_config(args.config, "late")
+    logger = setup_logging(STAGE, repo_path(early["paths"]["logs"]))
+    start_time = time.time()
+    logger.info("Starting %s", STAGE)
+
+    output_path = data_file(early, "processed", "checklist")
+    if output_path.exists() and not args.force:
+        logger.info("Output exists, skipping (use --force to rerun): %s", output_path)
+        return
+
+    settings = early["checklist"]
+    logger.info("Settings: %s", settings)
+    stopwords = set().union(*(load_stopwords(name) for name in settings["stopwords"]))
+    general_words = {word.lower() for word in read_list_file(repo_path(settings["general_words_file"]))}
+    edge_words = {word.lower() for word in read_list_file(repo_path(settings["edge_words_file"]))}
+    resources = load_resources(early)
+
+    works = {name: data_file(config, "interim", "works") for name, config in (("early", early), ("late", late))}
+    read = {name: reader(path, early["mentions"]["docs_per_chunk"]) for name, path in works.items()}
+    totals = {name: sum(1 for _ in read[name]()) for name in read}
+    logger.info("Rows in: %d early abstracts, %d late abstracts", totals["early"], totals["late"])
+
+    def phrases_of(text, abstract_start):
+        return document_phrases(text, abstract_start, resources, stopwords, settings["min_words"],
+                                settings["max_words"])
+
+    cutoffs = sorted({settings["late_min_abstracts"], *settings["late_min_options"]})
+    common = set(frequent_phrases(read["late"], cutoffs[0], phrases_of).values())
+    logger.info("Step 1: %d phrases in at least %d late abstracts", len(common), cutoffs[0])
+
+    early_counts = documents_with(common, read["early"](), resources)
+    low, high = settings["early_abstracts"]
+    rare = [phrase for phrase in sorted(common) if low <= early_counts[phrase] <= high]
+    logger.info("Step 2: %d of them in %d to %d early abstracts (%d in none, %d in more)", len(rare), low, high,
+                sum(early_counts[phrase] == 0 for phrase in common),
+                sum(early_counts[phrase] > high for phrase in common))
+
+    late_documents = documents_with(rare, read["late"](), resources, keep_ids=True)
+    table = pd.DataFrame({"phrase": rare, "early_abstracts": [early_counts[phrase] for phrase in rare],
+                          "late_abstracts": [len(late_documents[phrase]) for phrase in rare]})
+    table["growth"] = ((table["late_abstracts"] / max(totals["late"], 1))
+                       / (table["early_abstracts"] / max(totals["early"], 1)))
+    table = table[table["growth"] > settings["min_growth"]]
+
+    sizes = []
+    for cutoff in cutoffs:
+        passed = table[table["late_abstracts"] >= cutoff].reset_index(drop=True)
+        passed["reason"] = drop_reasons(passed, late_documents, settings, early["cleanup"]["phrase_filter"],
+                                        general_words, edge_words)
+        kept = passed["reason"].isna()
+        sizes.append({"late_min_abstracts": cutoff, "passed_counts": len(passed), "checklist": int(kept.sum())})
+        if cutoff == settings["late_min_abstracts"]:
+            checklist = passed.loc[kept, COLUMNS].sort_values(["late_abstracts", "phrase"], ascending=[False, True])
+            dropped = passed[~kept].sort_values(["late_abstracts", "phrase"], ascending=[False, True])
+    sizes = pd.DataFrame(sizes)
+
+    write_parquet(checklist.reset_index(drop=True), output_path)
+    out_dir = repo_path(early["paths"]["tables"]) / f"checklist_{run_label(early)}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    checklist.to_csv(out_dir / "checklist.csv", index=False, float_format="%.2f")
+    dropped.to_csv(out_dir / "dropped.csv", index=False, float_format="%.2f")
+    sizes.to_csv(out_dir / "sizes.csv", index=False)
+
+    logger.info("Steps 3 and 4: %d phrases passed the counts, %d dropped %s", len(checklist) + len(dropped), len(dropped),
+                dropped["reason"].str.replace(r"^part of: .*", "part of a longer phrase", regex=True)
+                .value_counts().to_dict())
+    logger.info("Checklist size for each late cut-off:\n%s", sizes.to_string(index=False))
+    logger.info("Most common checklist phrases:\n%s", checklist.head(30).to_string(index=False))
+    if len(checklist) < settings["min_phrases_warning"]:
+        logger.warning("Only %d phrases on the checklist: shares based on so few phrases are unstable", len(checklist))
+    logger.info("Rows out: %d phrases written to %s; tables in %s", len(checklist), output_path, out_dir)
+    logger.info("Finished %s in %.1f seconds", STAGE, time.time() - start_time)
+
+
+if __name__ == "__main__":
+    main()

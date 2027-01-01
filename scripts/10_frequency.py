@@ -16,7 +16,7 @@ Output: data/processed/frequency_<method>_<run>.parquet
         outputs/tables/frequency_bands_<run>.csv   number of phrases per band and method
 
 Usage:
-    python scripts/10_frequency.py [--methods E1 E2 ...] [--force] [--config path/to/config.yaml]
+    python scripts/10_frequency.py [--methods B1 B2 ...] [--force] [--config path/to/config.yaml]
 """
 
 import argparse

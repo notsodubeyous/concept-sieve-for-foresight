@@ -5,15 +5,65 @@ candidate extraction methods retain rare concepts in the scientific literature o
 space better than topic modelling. It only produces candidate phrases and their
 mentions; it does not detect emergence or measure novelty, growth or coherence.
 
+## Design: two windows
+
+| Window | Years | Used for |
+|--------|-------|----------|
+| early | 2010-2015 | read by every method |
+| late | 2020-2025 | only counted, to see which phrases became common |
+
+1. Stage 05 counts phrases in both windows and keeps those that were rare early (1 to 5
+   abstracts) and common late (more than 50). This is the checklist. No method takes part.
+2. Every method extracts candidates from the early window only.
+3. Stage 12 measures how many checklist phrases each method had already listed.
+
+2016-2019 is not used. The windows are set under `windows` in config.yaml, and every file
+name starts with its window (`works_early_full.parquet`). Files from before this design
+have no window in their name and are not read any more.
+
 Methods
 
 | Code | Method | Script |
 |------|--------|--------|
-| E1 | RAKE (Rapid Automatic Keyword Extraction) plus its own grammar patterns | 04_extract_rake.py |
-| E2 | KeyBERT with SciBERT | 05_extract_keybert.py |
-| E3 | own method, not designed yet (placeholder) | 06_extract_own.py |
-| B1 | BERTopic topic words | 07_bertopic.py |
-| B2 | B1 plus noun phrases from BERTopic's outlier documents | 07_bertopic.py |
+| B1 | plain RAKE (Rapid Automatic Keyword Extraction) | 04_extract_rake.py |
+| B2 | standard BERTopic topic words: one model on all papers | 07_bertopic.py |
+| B3 | a new BERTopic model on the papers B2 left as outliers (topic -1) | 07_bertopic.py |
+| E1 | own method, not designed yet (placeholder) | 06_extract_own.py |
+
+Stage 05 now builds the checklist. KeyBERT and the earlier BERTopic-plus-noun-phrases
+method were dropped, and the old KeyBERT stage 05 is kept in `archive/`.
+
+### B2 and B3
+
+- B2 fits one BERTopic model on all papers. Its candidates are the top 10 words of
+  each topic, without the outlier topic -1. It uses BERTopic's default minimum topic
+  size (`bertopic.b2.hdbscan.min_cluster_size: 10`, `min_samples: null`), but
+  SciTBERT-2015-CI (`gebhart/scitbert-2015-ci`) is not BERTopic's default language model.
+  It was trained only on text dated up to 2015 (Gebhart and Funk, 2026), so it has not
+  seen the late window. Dates are publication years for papers and crawl years for web text.
+- B3 is adapted from Gîrbacia, Bădără, Pelican and Popovici (2026), who grouped their
+  outliers again as a check. B3 sees only the papers B2 left in topic -1: their rows
+  are taken from the cached embeddings and a new, separate model (new UMAP, HDBSCAN
+  and topic words) is fitted on them. Its candidates are the top 10 words of each new
+  topic, again without topic -1. B3 is its own list and is never merged with B2. With
+  fewer than `bertopic.b3.min_papers` (20) outlier papers, B3 is an empty list and the
+  log shows a warning.
+- B3's HDBSCAN settings come from published studies: `min_cluster_size: 5` as in Zve,
+  Bourgne and Ganascia (2026), and `min_samples: 1` as in Boutaleb, Picault and
+  Grosjean (2024). No single study uses this exact combination, so B3 is described
+  as adapted from these studies.
+- Both B2 and B3 use the same language model and share every other setting (UMAP, word counter,
+  number of topic words, seed). Topic words come from our own word-run counter
+  (1 to 4 word n-grams from runs with no stopword or punctuation inside,
+  `src/text.py` `word_run_ngrams`), which differs from BERTopic's default word
+  counter: every topic word then appears word for word in the text, so mention
+  finding can locate it.
+- The embeddings are cached in `data/interim/embeddings_<run>.npy` with a record
+  (`embeddings_<run>.json`) of the document ids in order, the model,
+  `bertopic.embedding_input` and `bertopic.max_seq_length`. The cache is reused only when
+  all four match.
+  `--force` reruns the topic models but keeps valid embeddings; `--force-embeddings`
+  also recomputes them.
 
 ## Setup
 
@@ -23,7 +73,6 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
 cp .env.example .env        # then fill in OPENALEX_MAILTO and OPENALEX_API_KEY
-python tools/convert_scibert.py   # once: local safetensors copy of SciBERT for E2 (models/)
 ```
 
 Add OpenAlex topic ids to `topics.txt` and search phrases to `keywords.txt`
@@ -64,20 +113,25 @@ small random subset first; set it to `null` for the full corpus. Sample and full
 runs write to different file names.
 
 ```
-python scripts/01_collect.py
-python scripts/02_prepare.py
-python scripts/03_nlp.py
+python scripts/01_collect.py --window early
+python scripts/01_collect.py --window late
+python scripts/02_prepare.py --window early
+python scripts/02_prepare.py --window late
+python scripts/03_nlp.py                      # early window; the late one does not need it
+python scripts/05_checklist.py                # before any method
 python scripts/04_extract_rake.py
-python scripts/05_extract_keybert.py
 python scripts/07_bertopic.py
 python scripts/08_cleanup.py
 python scripts/09_mentions.py
 python scripts/10_frequency.py
 python scripts/11_compare.py
+python scripts/12_evaluate.py
 ```
 
+- Build the checklist on the full corpus (`sample_size: null`). In a small sample hardly any
+  phrase reaches 50 late abstracts, and "rare" does not mean the same.
 - Every script skips its work if its output already exists; add `--force` to redo it.
-- Stages 08 to 12 accept `--methods`, for example `--methods E3`, so a method can be
+- Stages 08 to 12 accept `--methods`, for example `--methods E1`, so a method can be
   added later without rerunning the others.
 - Each script logs its settings, row counts and running time to `logs/` and the console.
 
@@ -88,52 +142,96 @@ Tests: `pytest tests`
 | Stage | Output |
 |-------|--------|
 | 01 collect | `data/raw/works_raw_<run>.jsonl.gz` raw OpenAlex records (full runs also keep `data/raw/parts/`) |
-| 02 prepare | `data/interim/works_<run>.parquet` id, title, year, period, abstract, text (title + ". " + abstract when `text.use_title` is true, with LaTeX, URLs and email addresses replaced by spaces and dashes turned into hyphens; same length as text_original), text_original, abstract_start (offset of the abstract in text), title_recased (ALL CAPS and Title Case titles recased for spaCy only, see `src/recase.py`), topics, referenced works, found_by, matched_keywords |
-| 03 nlp | sentences, noun phrases, word-form counts, abbreviation definitions in `data/interim/` |
+| 02 prepare | `data/interim/works_<run>.parquet` (English works only, `text.language_filter`; counts per excluded document type are logged, `document_types`) id, title, year, period, abstract, text (title + ". " + abstract when `text.use_title` is true, with LaTeX, URLs, email addresses and "%%%%" section separators replaced by spaces and dashes turned into hyphens; same length as text_original), text_original, abstract_start (offset of the abstract in text), title_recased (ALL CAPS and Title Case titles recased for spaCy only, see `src/recase.py`), topics, referenced works, found_by, matched_keywords |
+| 03 nlp | sentences, word-form counts, abbreviation definitions in `data/interim/` |
+| 05 checklist | `data/processed/checklist_<run>.parquet` (phrase, early_abstracts, late_abstracts, growth); `outputs/tables/checklist_<run>/` checklist.csv, dropped.csv (with reasons), sizes.csv (checklist size for other cut-offs) |
+| 04 RAKE (B1) | `data/interim/doc_candidates_B1_<run>.parquet` (doc_id, phrase, score), the only per-document candidate file |
 | 04-07 extract | `data/interim/candidates_raw_<method>_<run>.parquet` (phrase, score) |
+| 07 BERTopic (B2, B3) | `data/interim/bertopic_doc_topics_<B2 or B3>_<run>.parquet` (doc_id, topic), `bertopic_topic_words_<B2 or B3>_<run>.parquet` (topic, rank, phrase, weight), `embeddings_<run>.npy` and `.json` |
 | 08 clean-up | `data/processed/candidates_clean_<method>_<run>.parquet` (phrase, score, n_variants) |
 | 09 mentions | `data/processed/mentions_<method>_<run>.parquet` (phrase, doc_id, sentence_index, period, section (title or abstract), start_char, end_char, matched_text, method) |
 | 10 frequency | `data/processed/frequency_<method>_<run>.parquet`, `outputs/tables/frequency_bands_<run>.csv` |
 | 11 compare | `outputs/tables/compare_<run>/` Jaccard tables and unique phrases per list size |
-| 12 evaluate | not designed yet (placeholder) |
+| 12 evaluate | `outputs/tables/evaluate_<run>/` results, results_by_early_count, phrases (which method lists which checklist phrase) |
+
+`<run>` is the window plus the sample or `full`, for example `early_full`.
+
+## Evaluation (stages 05 and 12)
+
+- A checklist phrase has 2 to 4 words with no stopword or punctuation inside, so RAKE and
+  BERTopic can both produce it. Single words are not on the checklist.
+- Dropped: phrases of general academic wording (`general_words.txt`, `edge_words.txt`),
+  phrases that fail the shared phrase filter, and pieces of longer checklist phrases. Every
+  dropped phrase and its reason is in dropped.csv. Settle these lists before looking at
+  any method's result.
+- The main result is `share_found`: the share of the checklist that a method lists.
+- B2 and B3 are used whole, because BERTopic ranks words within a topic and not across
+  topics. B1 and E1 are cut to the size of B2 and to the size of B3. Rows named
+  'whole list' have different sizes and must not be compared with each other.
+- Many RAKE phrases share a score. When the cut falls inside such a group, the average over
+  all ways of breaking the tie is reported.
+- Limits: the checklist covers only phrases that became common, some of them are ordinary
+  expressions and not concepts, and the result says nothing about how many poor phrases a
+  method lists.
 
 ## Known properties of the methods
 
-- E1 (RAKE) favours long phrases. A phrase's score is the sum of its word scores
+- B1 (RAKE) favours long phrases. A phrase's score is the sum of its word scores
   (degree divided by frequency within the document), so a four-word phrase that
   occurs once usually beats a shorter one, and many phrases share the top score
   (with `rake.max_words` 4 the maximum is 16). This is how RAKE is defined and is
   left unchanged. Word scores are computed from all word runs of a document,
   including runs longer than `rake.max_words`, which only limits which runs
   become candidates.
+- B1 keeps hyphenated words whole during extraction ('low-ionization' is one
+  word), so a hyphen never cuts a phrase. Word runs longer than `rake.max_words`
+  are dropped, not cut. Hyphens become spaces only in stage 08, as for every
+  other method.
 - Ties in every ranking (each method's candidate list, the clean-up and the
   comparison) are broken in a random order drawn with `project.seed`, not
   alphabetically (`src/text.py`, `rank_phrases`).
-- E1 keeps hyphenated words whole during extraction ('low-ionization' is one
-  word for RAKE and for the grammar patterns), so a hyphen never cuts a phrase.
-  Word runs and pattern matches longer than `rake.max_words` are dropped, not cut.
-  Hyphens become spaces only in stage 08, as for every other method.
+- Clean-up (stage 08) replaces a short form by its full form across the corpus only
+  when the corpus mostly writes that word as an abbreviation, the definitions agree
+  (`abbreviation_full_form_min_share`) and at least
+  `abbreviation_min_defining_papers` (2) different papers use that full form. Inside
+  a paper that defines a short form, only occurrences with two or more capital
+  letters count as mentions of the full form.
+- A plural becomes singular only if the singular occurs at least
+  `singular_min_share` (5%) as often as the plural, so "mars" does not become "mar".
 
 ## Settings to report
 
 These settings change what a method can find and should be stated with any result:
 
-- `keybert.top_n` (default 10): the number of phrases KeyBERT keeps per document.
-  E2 can never produce more than `top_n` phrases from one abstract, so this setting
-  caps the size of E2's list (at most `top_n` times the number of documents) and
-  decides how many of an abstract's rarer phrases can enter it.
+- `rake.max_words` (4) and `rake.stopwords` for B1.
+- `windows`, and everything under `checklist` and `evaluate`.
+- `bertopic.embedding_model` (SciTBERT-2015-CI), `bertopic.top_n_words` (10) and the word
+  counter (`bertopic.vectorizer`) for B2 and B3.
+- `bertopic.b2.hdbscan` (min_cluster_size 10, min_samples null) for B2.
+- `bertopic.b3.hdbscan` (min_cluster_size 5, min_samples 1) and `bertopic.b3.min_papers`
+  (20) for B3.
 
-## Extra checks (not part of the pipeline)
-
-`tools/compare_spacy_models.py` runs stage 03's noun-phrase extraction with two
-spaCy models (default `en_core_web_sm` and `en_core_web_lg`) on 300 random works
-of the current run (after stage 02) and logs how many noun phrases differ, with
-20 examples. Install the second model first: `python -m spacy download en_core_web_lg`.
-
-## Adding E3 later
+## Adding E1 later
 
 1. Write `extract_candidates` in `src/own_method.py` (the interface is described there).
 2. `python scripts/06_extract_own.py`
-3. `python scripts/08_cleanup.py --methods E3`, then 09 and 10 with `--methods E3`.
-4. `python scripts/11_compare.py --methods E1 E2 E3 B1 B2`
-5. Add E3 to `methods.default` in config.yaml.
+3. `python scripts/08_cleanup.py --methods E1`, then 09 and 10 with `--methods E1`.
+4. `python scripts/11_compare.py --methods B1 B2 B3 E1`
+5. `python scripts/12_evaluate.py --methods B1 B2 B3 E1`
+6. Add E1 to `methods.default` in config.yaml.
+
+E1 may use only the early window, and no model trained on text after 2015.
+
+## References
+
+- Boutaleb, A., Picault, J. and Grosjean, G. (2024). BERTrend: Neural Topic
+  Modeling for Emerging Trends Detection. Proceedings of the Workshop on the
+  Future of Event Detection. doi:10.18653/v1/2024.futured-1.1
+- Gebhart, T. and Funk, R. J. (2026). SciTBERT: A family of chronologically consistent
+  language models for scientific and technological language processing. arXiv:2610.12207
+- Gîrbacia, F., Bădără, G.-I., Pelican, E. and Popovici, D.-M. (2026).
+  BERTopic Modeling of Thematic Structure and Evolution in Intangible Cultural
+  Heritage Research (2016-2025). Applied Sciences, 16(18), 9132.
+- Zve, E., Bourgne, G. and Ganascia, J.-G. (2026). Predicting Emerging Topics
+  from Outliers: A Prospective Study of Weak Signals in Embedding Space.
+  arXiv:2609.29183

@@ -14,14 +14,15 @@ A mention never spans the boundary between title and abstract (abstract_start).
 
 A short form defined in the same text ('active debris removal (ADR)') also
 counts as a mention of its full form within that text, when the full form is a
-candidate. A short form that the clean-up replaces by its corpus full form
+candidate and that occurrence has at least two capital letters ('ADR' yes, 'adr'
+no; 'TiME' defined in a paper does not make every 'time' in it a mention). A short form that the clean-up replaces by its corpus full form
 (src/normalise.py, rule 4) counts as a mention of that full form in every text,
 so a candidate that came from the short form is always found where it came from.
 """
 
 from bisect import bisect_right
 
-from src.normalise import canonical_phrase, find_abbreviations, match_key, normalised_copy
+from src.normalise import canonical_phrase, find_abbreviations, looks_like_abbreviation, match_key, normalised_copy
 
 
 def build_phrase_index(phrases):
@@ -98,7 +99,8 @@ def short_form_mentions(text, copy, phrase_index, resources):
     """Mentions of a short form whose full form is defined in this text and is a candidate.
 
     The short form is normalised with the same function as the text, so 'HAWC+'
-    defined in the text matches the token 'HAWC', and 'CMEs' matches 'CME'.
+    defined in the text matches the token 'HAWC', and 'CMEs' matches 'CME'. Only
+    occurrences written with at least two capital letters count.
     """
     local_full_forms = {}
     for short_form, long_form in find_abbreviations(text):
@@ -113,7 +115,7 @@ def short_form_mentions(text, copy, phrase_index, resources):
     for normalised, original, start_char, end_char, _ in copy:
         key = local_full_forms.get(normalised)
         # skip when the short form is itself the same candidate (already matched above)
-        if key is not None and normalised != key:
+        if key is not None and normalised != key and looks_like_abbreviation(original):
             for phrase in phrase_index[key]:
                 mentions.append((phrase, start_char, end_char, original))
     return mentions

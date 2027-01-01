@@ -12,7 +12,6 @@ nltk>=3.8
 rake-nltk>=1.0.6
 torch>=2.2
 sentence-transformers>=2.7
-keybert>=0.8
 bertopic>=0.16
 umap-learn>=0.5
 hdbscan>=0.8.33

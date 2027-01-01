@@ -8,17 +8,23 @@ Rules:
 1. Lowercase every word, except words that the corpus mostly writes as an
    abbreviation (two or more capital letters, for example LEO, GNSS, CubeSat).
 2. Join singular and plural: a plural word becomes singular when the singular
-   form also occurs in the corpus.
+   form occurs in the corpus at least singular_min_share times as often as the
+   plural (so two uses of 'mar' do not turn 'mars' into 'mar').
 3. Hyphen and spacing variants: a hyphen between two words becomes a space and
    words are never joined ('low-ionization' -> 'low ionization'). Variants that
    differ only in spacing ('micro satellite', 'micro-satellite', 'microsatellite')
    share one matching key (match_key: the words written without spaces), so
    stage 08 merges them into one candidate and stage 09 finds every spelling.
 4. Abbreviations: a phrase that is only an abbreviation is replaced by its full
-   form when the corpus defines it (Schwartz and Hearst) with one dominant full form.
+   form across the corpus when (a) the corpus mostly writes that word as an
+   abbreviation (rule 1), (b) its definitions (Schwartz and Hearst) agree on one
+   dominant full form and (c) at least abbreviation_min_defining_papers different
+   papers use that full form. So one paper defining 'TiME' does not turn every
+   'time' into 'Titan Mare Explorer'.
 """
 
 import re
+import unicodedata
 from collections import Counter, defaultdict
 
 from src.config import data_file
@@ -33,7 +39,7 @@ TOKEN_PATTERN = re.compile(r"[^\W_]+")  # letters and digits; hyphens, spaces an
 JOINERS = {"-", "\u2010", "\u2011", ".", "'", "\u2019"}
 
 # Token written between stretches of text when text is turned into a token stream
-# for KeyBERT and BERTopic. Letters only, so BERTopic's own clean-up keeps it.
+# for BERTopic. Letters only, so BERTopic's own clean-up keeps it.
 BOUNDARY = "phraseboundary"
 
 
@@ -73,7 +79,7 @@ def segmented_tokens(text, break_at=None):
 def vectorizer_tokens(text):
     """Lowercase tokens with BOUNDARY between stretches of text.
 
-    Used as the tokenizer of the KeyBERT and BERTopic vectorizers, so their
+    Used as the tokenizer of the BERTopic vectorizer, so their
     n-grams are always contiguous in the text and never cross punctuation.
     """
     tokens = []
@@ -84,15 +90,6 @@ def vectorizer_tokens(text):
         tokens.append(token.lower())
         previous_segment = segment
     return tokens
-
-
-def vocabulary_term(phrase):
-    """A noun phrase written the way vectorizer_tokens writes text ('low-Earth orbit' ->
-    'low earth orbit'). Returns None if the phrase crosses a boundary."""
-    tokens = vectorizer_tokens(phrase)
-    if not tokens or BOUNDARY in tokens:
-        return None
-    return " ".join(tokens)
 
 
 def looks_like_abbreviation(token):
@@ -131,7 +128,8 @@ def build_vocabulary(form_counts):
 
 
 def singularise(word, vocabulary, settings):
-    """Turn a lowercase plural word into its singular form if that form occurs in the corpus."""
+    """Turn a lowercase plural word into its singular form if that form occurs in the
+    corpus at least settings['min_share'] times as often as the plural."""
     if len(word) <= settings["min_word_length"] or word in settings["exceptions"]:
         return word
     if any(word.endswith(ending) for ending in settings["keep_endings"]):
@@ -143,8 +141,10 @@ def singularise(word, vocabulary, settings):
         candidates.append(word[:-1])
     if word.endswith("es"):
         candidates.append(word[:-2])
+    plural_count = vocabulary.get(word, 0)
     for candidate in candidates:
-        if vocabulary.get(candidate, 0) > 0:
+        count = vocabulary.get(candidate, 0)
+        if count > 0 and count >= settings["min_share"] * plural_count:
             return candidate
     return word
 
@@ -300,31 +300,61 @@ def find_abbreviations(text):
     return pairs
 
 
-def build_abbreviation_full_forms(definitions, resources, min_share):
+def build_abbreviation_full_forms(definitions, resources, min_share, min_papers):
     """Decide which short forms are replaced by a full form across the corpus.
 
-    definitions: iterable of (short_form, long_form) pairs, one per document that defines it.
-    A short form is replaced only when one cleaned full form accounts for at least
-    min_share of its definitions, so ambiguous abbreviations are left alone.
+    definitions: iterable of (doc_id, short_form, long_form), one per document and pair.
+    A short form is replaced only when
+    - every word of the cleaned short form is one the corpus mostly writes as an
+      abbreviation (resources['abbreviation_forms']), so 'TiME' -> 'time' never counts,
+    - one cleaned full form accounts for at least min_share of its definitions, so
+      ambiguous abbreviations are left alone, and
+    - at least min_papers different papers define it with that full form.
     Returns {cleaned short form: cleaned full form}.
     """
+    abbreviation_words = set(resources["abbreviation_forms"].values())
     counts = defaultdict(Counter)       # short form -> matching key of the full form -> count
+    papers = defaultdict(set)           # (short form, matching key) -> documents defining it so
     spellings = defaultdict(Counter)    # matching key -> cleaned full forms with that key
-    for short_form, long_form in definitions:
+    for doc_id, short_form, long_form in definitions:
         short_clean = canonical_phrase(short_form, resources)
         long_clean = canonical_phrase(long_form, resources)
-        if short_clean and long_clean and short_clean != long_clean:
-            key = match_key(long_clean.split())
-            counts[short_clean][key] += 1
-            spellings[key][long_clean] += 1
+        if not (short_clean and long_clean and short_clean != long_clean):
+            continue
+        if not all(word in abbreviation_words for word in short_clean.split()):
+            continue
+        key = match_key(long_clean.split())
+        counts[short_clean][key] += 1
+        papers[(short_clean, key)].add(doc_id)
+        spellings[key][long_clean] += 1
 
     full_forms = {}
     for short_clean, counter in counts.items():
         key, count = counter.most_common(1)[0]
-        if count / sum(counter.values()) >= min_share:
+        if count / sum(counter.values()) >= min_share and len(papers[(short_clean, key)]) >= min_papers:
             # the most common spelling; ties go to the alphabetically first so the result is fixed
             full_forms[short_clean] = min(spellings[key].items(), key=lambda item: (-item[1], item[0]))[0]
     return full_forms
+
+
+# ---------------------------------------------------------------------------
+# Phrase filter
+# ---------------------------------------------------------------------------
+
+def has_symbol(raw_phrase, settings):
+    return any(char in settings["symbols"] or unicodedata.category(char) in settings["symbol_categories"]
+               for char in raw_phrase)
+
+
+def keep_phrase(raw_phrase, phrase, settings):
+    """The phrase filter (cleanup.phrase_filter), described in scripts/08_cleanup.py. Used for
+    every method's candidates and for the checklist of stage 05."""
+    words = phrase.split()
+    if not words or has_symbol(raw_phrase, settings):
+        return False
+    if not (any(char.isalpha() for char in words[0]) and any(char.isalpha() for char in words[-1])):
+        return False
+    return any(sum(char.isalpha() for char in word) >= settings["min_letters_in_one_word"] for word in words)
 
 
 # ---------------------------------------------------------------------------
@@ -341,11 +371,13 @@ def build_resources(form_counts, definitions, cleanup_config):
             "min_word_length": cleanup_config["singular_min_word_length"],
             "keep_endings": tuple(cleanup_config["singular_keep_endings"]),
             "exceptions": set(cleanup_config["singular_exceptions"]),
+            "min_share": cleanup_config["singular_min_share"],
         },
         "abbreviation_full_forms": {},
     }
     resources["abbreviation_full_forms"] = build_abbreviation_full_forms(
-        definitions, resources, cleanup_config["abbreviation_full_form_min_share"])
+        definitions, resources, cleanup_config["abbreviation_full_form_min_share"],
+        cleanup_config["abbreviation_min_defining_papers"])
     return resources
 
 
@@ -355,5 +387,5 @@ def load_resources(config):
     definitions = (read_parquet(data_file(config, "interim", "abbreviations"))
                    .drop_duplicates(["doc_id", "short_form", "long_form"]))
     return build_resources(zip(token_forms["form"], token_forms["count"]),
-                           zip(definitions["short_form"], definitions["long_form"]),
+                           zip(definitions["doc_id"], definitions["short_form"], definitions["long_form"]),
                            config["cleanup"])

@@ -15,6 +15,8 @@ CLEANUP_SETTINGS = {
     "singular_exceptions": [],
 
     "abbreviation_full_form_min_share": 0.8,
+    "abbreviation_min_defining_papers": 2,
+    "singular_min_share": 0.05,
 }
 FORM_COUNTS = [
     ("satellite", 10), ("satellites", 5), ("constellation", 4), ("constellations", 3),
@@ -120,3 +122,9 @@ def test_two_methods_with_different_spacing_are_both_found():
     index, max_tokens = build_phrase_index(["micro satellite", "microsatellite"])
     found = sorted(phrase for phrase, _, _, _ in find_mentions(text, index, max_tokens, resources()))
     assert found == ["micro satellite", "microsatellite"]
+
+
+def test_defined_short_form_needs_two_capitals_to_count():
+    text = "The Titan Mare Explorer (TiME) was proposed. TiME would land; it takes time."
+    found = [m for _, m in mentions(text, ["titan mare explorer"])]
+    assert found == ["Titan Mare Explorer", "TiME", "TiME"]

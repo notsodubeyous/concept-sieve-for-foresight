@@ -11,7 +11,7 @@ Output: outputs/tables/compare_<run>/list_sizes_<methods>.csv
         outputs/tables/compare_<run>/unique_k<k>_<methods>.csv   method, phrase, rank, score
 
 Usage:
-    python scripts/11_compare.py [--methods E1 E2 ...] [--force] [--config path/to/config.yaml]
+    python scripts/11_compare.py [--methods B1 B2 ...] [--force] [--config path/to/config.yaml]
 """
 
 import argparse
