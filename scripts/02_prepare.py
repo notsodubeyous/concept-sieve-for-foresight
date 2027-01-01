@@ -1,5 +1,8 @@
 """Stage 02: turn raw OpenAlex records into a clean table of works.
 
+- first drops works whose primary topic is in excluded_topics (config.yaml), in both
+  windows and also for works found by keyword; works with no primary topic are kept
+  and counted. Stops with an error if an excluded topic is still left afterwards
 - rebuilds abstracts from the inverted index
 - builds the text used by all later stages: title + ". " + abstract when
   text.use_title is true (just the title when the abstract is missing), the
@@ -63,6 +66,26 @@ STAGE = "02_prepare"
 def short_id(openalex_url):
     """'https://openalex.org/W123' -> 'W123'."""
     return openalex_url.rsplit("/", 1)[-1] if openalex_url else None
+
+
+def drop_excluded_topics(works, excluded_topics, logger):
+    """Drop works whose primary topic is in excluded_topics. Ids are compared in short
+    form, so 'T10039' and 'https://openalex.org/T10039' are the same topic. Works with no
+    primary topic are kept. Raises ValueError if an excluded topic is still present."""
+    excluded = {short_id(str(topic)) for topic in excluded_topics}
+    topic = works["primary_topic_id"].map(lambda value: short_id(value) if isinstance(value, str) and value else None)
+    removed = topic.isin(excluded)
+    logger.info("Excluded topics: %d works before the filter", len(works))
+    for topic_id in sorted(excluded):
+        logger.info("Excluded topics: %d works removed with primary topic %s", int((topic == topic_id).sum()), topic_id)
+    logger.info("Excluded topics: %d works with no primary topic (kept)", int(topic.isna().sum()))
+    kept = works[~removed].copy()
+    kept["primary_topic_id"] = topic[~removed]
+    left = kept["primary_topic_id"].isin(excluded)
+    if left.any():
+        raise ValueError(f"{int(left.sum())} works still have an excluded primary topic after the filter")
+    logger.info("Excluded topics: %d works removed, %d left", int(removed.sum()), len(kept))
+    return kept.reset_index(drop=True)
 
 
 def topic_record(topic):
@@ -250,6 +273,7 @@ def main():
         rows.append(prepare_work(raw, config))
     works = pd.DataFrame(rows)
     logger.info("Rows in: %d raw records from %s", rows_in, input_path)
+    works = drop_excluded_topics(works, config["excluded_topics"], logger)
 
     before = len(works)
     works = works.drop_duplicates("doc_id")

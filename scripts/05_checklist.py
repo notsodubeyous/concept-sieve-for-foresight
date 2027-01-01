@@ -12,9 +12,10 @@ Steps
    early_abstracts. Phrases with no early mention are left out, because no method could
    have found them.
 3. Keep it when enough late abstracts mention it and its share of all abstracts grew.
-4. Drop phrases that fail the shared phrase filter (cleanup.phrase_filter), phrases of
-   general academic wording (general_words.txt, edge_words.txt) and pieces of longer
-   checklist phrases.
+4. Drop phrases that fail the shared phrase filter (cleanup.phrase_filter), single words
+   that are common in everyday English (single_word_max_zipf, wordfreq package), phrases
+   of general academic wording (general_words.txt, edge_words.txt, end_only_edge_words)
+   and pieces of longer checklist phrases. A single word can be such a piece.
 
 Both windows are normalised with the early window's word counts, the same ones stage 08
 uses for the methods.
@@ -41,7 +42,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pandas as pd
 
-from src.checklist import document_phrases, documents_with, find_fragments, frequent_phrases, general_wording
+from src.checklist import (common_single_word, document_phrases, documents_with, find_fragments, frequent_phrases,
+                           general_wording)
 from src.config import DEFAULT_CONFIG_PATH, data_file, load_config, read_list_file, repo_path, run_label
 from src.io import iter_parquet_batches, write_parquet
 from src.logging_setup import setup_logging
@@ -63,12 +65,15 @@ def reader(path, batch_size):
 
 def drop_reasons(table, late_documents, settings, phrase_filter, general_words, edge_words):
     """Why each phrase of the table is dropped in step 4 (None = kept), as a list."""
+    end_only_words = {word.lower() for word in settings["end_only_edge_words"]}
     reasons = {}
     for phrase in table["phrase"]:
         if not keep_phrase(phrase, phrase, phrase_filter):
             reasons[phrase] = "phrase filter"
+        elif common_single_word(phrase, settings["single_word_max_zipf"]):
+            reasons[phrase] = "common English word"
         else:
-            reason = general_wording(phrase, general_words, edge_words)
+            reason = general_wording(phrase, general_words, edge_words, end_only_words)
             if reason:
                 reasons[phrase] = reason
     left = {phrase: late_documents[phrase] for phrase in table["phrase"] if phrase not in reasons}
@@ -98,7 +103,7 @@ def main():
 
     settings = early["checklist"]
     logger.info("Settings: %s", settings)
-    stopwords = set().union(*(load_stopwords(name) for name in settings["stopwords"]))
+    stopwords = load_stopwords(settings["stopwords"])
     general_words = {word.lower() for word in read_list_file(repo_path(settings["general_words_file"]))}
     edge_words = {word.lower() for word in read_list_file(repo_path(settings["edge_words_file"]))}
     resources = load_resources(early)

@@ -186,3 +186,14 @@ def test_other_rate_limit_waits_and_retries():
                                     FakeResponse(200, {"meta": {"count": 5}, "results": []})])
     assert client.count("x") == 5
     assert client.request_count == 2
+
+
+def test_topics_only_with_the_real_keywords_file():
+    """keywords.txt has every line commented out: works are selected by topics only."""
+    from src.config import load_config, read_list_file, repo_path
+    keywords = read_list_file(repo_path(load_config()["paths"]["keywords_file"]))
+    assert keywords == []
+    queries = build_queries(make_config(), ["T11082", "T12042"], keywords)
+    assert len(queries) == 1
+    assert "primary_topic.id:T11082|T12042" in queries[0] and "search" not in queries[0]
+    assert not queries_can_overlap(make_config(), queries)

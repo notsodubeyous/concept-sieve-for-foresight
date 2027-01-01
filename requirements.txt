@@ -6,6 +6,7 @@ pyarrow>=15.0
 numpy>=1.26
 scipy>=1.11
 scikit-learn>=1.4
+wordfreq>=3.1
 tqdm>=4.66
 spacy>=3.7
 nltk>=3.8
