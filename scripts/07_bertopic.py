@@ -9,9 +9,11 @@
    match; otherwise the embeddings are computed again. --force reruns the topic
    models but keeps valid embeddings; --force-embeddings also recomputes them.
 2. B2: one BERTopic model (UMAP, HDBSCAN with bertopic.b2.hdbscan, c-TF-IDF) on all
-   papers. Candidates are the top bertopic.top_n_words words of each topic, topic -1
-   (the outliers) excluded, scored by their c-TF-IDF weight; a phrase in several
-   topics gets bertopic.aggregation of its weights.
+   papers. Candidates are the topic words of each topic, topic -1 (the outliers)
+   excluded: the top bertopic.top_n_words (30) n-grams by c-TF-IDF, without those that a
+   longer n-gram of the same 30 mostly contains (bertopic.contained_min_share), the first
+   bertopic.keep_words (10) kept (src/topic_words.py topic_words_of). They are scored by
+   their c-TF-IDF weight; a phrase in several topics gets bertopic.aggregation of its weights.
 3. B3: the papers B2 put in topic -1 only. Their rows are taken from the cached
    embeddings and a new, separate BERTopic model (new UMAP, HDBSCAN with
    bertopic.b3.hdbscan, new topic words) is fitted on them. Candidates are the top
@@ -51,7 +53,6 @@ Usage:
 
 import argparse
 import json
-import random
 import sys
 import time
 from pathlib import Path
@@ -65,45 +66,16 @@ from src.config import DEFAULT_CONFIG_PATH, candidates_file, data_file, load_con
 from src.io import read_parquet, write_parquet
 from src.logging_setup import setup_logging
 from src.normalise import vectorizer_tokens
-from src.text import aggregate_doc_scores, light_form, load_stopwords, word_run_vectorizer
+from src.text import aggregate_doc_scores
+from src.topic_words import (OUTLIER_TOPIC, TOPIC_WORD_COLUMNS, cache_is_valid, embedding_record,
+                             load_valid_embeddings, make_vectorizer, set_seeds, topic_words_of)
 
 STAGE = "07_bertopic"
-OUTLIER_TOPIC = -1
-TOPIC_WORD_COLUMNS = ["topic", "rank", "phrase", "weight"]
-
-
-def set_seeds(seed):
-    import torch
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
 
 
 # ---------------------------------------------------------------------------
 # Embeddings and their cache
 # ---------------------------------------------------------------------------
-
-def embedding_record(doc_ids, settings):
-    """What the cached embeddings belong to."""
-    return {"doc_ids": list(doc_ids), "model": settings["embedding_model"],
-            "embedding_input": settings["embedding_input"], "max_seq_length": settings.get("max_seq_length")}
-
-
-def cache_is_valid(embeddings_path, record_path, doc_ids, settings):
-    """True when cached embeddings exist for exactly these document ids (same order),
-    the same model, embedding_input and max_seq_length. Returns (valid, reason)."""
-    if not embeddings_path.exists() or not record_path.exists():
-        return False, "no cached embeddings with a record of their ids and model"
-    with open(record_path, encoding="utf-8") as f:
-        saved = json.load(f)
-    wanted = embedding_record(doc_ids, settings)
-    for field in ("model", "embedding_input", "max_seq_length", "doc_ids"):
-        if saved.get(field) != wanted[field]:
-            return False, f"cached embeddings were made with a different {field}"
-    if len(np.load(embeddings_path, mmap_mode="r")) != len(doc_ids):
-        return False, "cached embeddings have a different number of rows"
-    return True, "ids, model and settings match"
-
 
 def embedding_inputs(works, settings, model):
     if settings["embedding_input"] == "text":
@@ -163,32 +135,13 @@ def build_topic_model(settings, hdbscan_settings, seed, vectorizer):
     )
 
 
-def make_vectorizer(settings):
-    vectorizer_settings = settings["vectorizer"]
-    min_words, max_words = vectorizer_settings["ngram_range"]
-    stopwords = load_stopwords(vectorizer_settings["stop_words"])
-    return word_run_vectorizer(min_words, max_words, stopwords, vectorizer_settings["min_df"])
-
-
-def topic_words_of(topic_model, topics):
-    """Top words of every topic except the outlier topic -1."""
-    rows = []
-    for topic in sorted(set(topics)):
-        if topic == OUTLIER_TOPIC:
-            continue
-        for rank, (phrase, weight) in enumerate(topic_model.get_topic(topic), start=1):
-            if phrase:
-                rows.append({"topic": int(topic), "rank": rank, "phrase": light_form(phrase), "weight": float(weight)})
-    return pd.DataFrame(rows, columns=TOPIC_WORD_COLUMNS)
-
-
 def fit_topics(method, doc_ids, token_streams, embeddings, settings, hdbscan_settings, seed, logger):
     """Fit one BERTopic model. Returns (doc_topics, topic_words, candidates) and logs the counts."""
     set_seeds(seed)
     topic_model = build_topic_model(settings, hdbscan_settings, seed, make_vectorizer(settings))
     topics, _ = topic_model.fit_transform(token_streams, embeddings)
     doc_topics = pd.DataFrame({"doc_id": list(doc_ids), "topic": [int(topic) for topic in topics]})
-    topic_words = topic_words_of(topic_model, topics)
+    topic_words = topic_words_of(topic_model, topics, token_streams, settings)
     candidates = aggregate_doc_scores(topic_words.rename(columns={"weight": "score"}), settings["aggregation"], seed)
     n_topics = doc_topics.loc[doc_topics["topic"] != OUTLIER_TOPIC, "topic"].nunique()
     n_outliers = int((doc_topics["topic"] == OUTLIER_TOPIC).sum())
@@ -211,14 +164,6 @@ def empty_outputs():
     return (pd.DataFrame({"doc_id": pd.Series(dtype=str), "topic": pd.Series(dtype=int)}),
             pd.DataFrame(columns=TOPIC_WORD_COLUMNS),
             pd.DataFrame({"phrase": pd.Series(dtype=str), "score": pd.Series(dtype=float)}))
-
-
-def load_valid_embeddings(works, settings, embeddings_path, record_path):
-    """The cached embeddings, which a separate step needs; stops if they are missing or do not match."""
-    valid, reason = cache_is_valid(embeddings_path, record_path, works["doc_id"].tolist(), settings)
-    if not valid:
-        raise SystemExit(f"No valid embeddings ({reason}). Run first: python scripts/07_bertopic.py --step embeddings")
-    return np.load(embeddings_path)
 
 
 def write_outputs(method, results, paths, logger):

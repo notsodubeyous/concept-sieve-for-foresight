@@ -15,7 +15,7 @@ spec = importlib.util.spec_from_file_location("bertopic_stage", ROOT / "scripts"
 bertopic_stage = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bertopic_stage)
 
-SETTINGS = {"embedding_model": "allenai/specter2_base", "embedding_input": "text"}
+SETTINGS = {"embedding_model": "gebhart/scitbert-2015-ci", "embedding_input": "text"}
 
 
 def test_b3_gets_only_outlier_papers_with_their_own_embedding_rows():

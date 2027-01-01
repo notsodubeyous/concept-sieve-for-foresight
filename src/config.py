@@ -69,22 +69,53 @@ def candidates_file(config, method, stage="raw"):
     return data_file(config, folder, f"candidates_{stage}_{method}")
 
 
-def selected_methods(methods_argument, config):
-    """Methods given with --methods, or the default methods listed in config.yaml."""
+def random_list_names(config):
+    """File names of the random comparison lists: E1_random_01, E1_random_02, ... (one per
+    own_method.random_seeds entry) for every family in methods.random_lists."""
+    count = len(config["own_method"]["random_seeds"])
+    return [f"{family}_{number:02d}" for family in config["methods"]["random_lists"]
+            for number in range(1, count + 1)]
+
+
+def method_family(config, method):
+    """'E1_random' for E1_random_01 ... E1_random_20; any other method is its own family."""
+    for family in config["methods"]["random_lists"]:
+        if method.startswith(f"{family}_"):
+            return family
+    return method
+
+
+def selected_methods(methods_argument, config, random_lists=False):
+    """Methods given with --methods, or the default methods listed in config.yaml.
+
+    A random comparison family (methods.random_lists, E1_random) is read only by stages 08
+    and 12, which pass random_lists=True: there it is replaced by its lists (E1_random_01
+    ...). Other stages leave it out of the default methods and refuse it on the command line.
+    """
     known = config["methods"]["all"]
+    families = config["methods"]["random_lists"]
     if not methods_argument:
-        return list(config["methods"]["default"])
-    for method in methods_argument:
-        if method not in known:
-            raise ValueError(f"Unknown method {method!r}. Known methods: {known}")
-    return list(methods_argument)
+        methods = list(config["methods"]["default"])
+        if not random_lists:
+            methods = [method for method in methods if method not in families]
+    else:
+        for method in methods_argument:
+            if method not in known:
+                raise ValueError(f"Unknown method {method!r}. Known methods: {known}")
+            if method in families and not random_lists:
+                raise ValueError(f"{method} is read only by stages 08 and 12")
+        methods = list(methods_argument)
+    names = random_list_names(config)
+    return [name for method in methods
+            for name in ([name for name in names if method_family(config, name) == method]
+                         if method in families else [method])]
 
 
 def methods_with_input(config, methods, stage, logger, explicit):
     """The methods whose candidate list (stage 'raw' or 'clean') exists.
 
-    With the default methods (explicit False), only the methods in methods.optional (E1,
-    not written yet) may be missing: they are skipped with a log message. Any other
+    With the default methods (explicit False), only the methods in methods.optional (E1
+    and its random lists) may be missing: they are skipped with a log message. Any other
     missing list stops the stage with an error that names the file and the script to run.
     With methods given on the command line (explicit True), each of them must exist.
     An existing but empty list is allowed and gives a warning.
@@ -95,10 +126,11 @@ def methods_with_input(config, methods, stage, logger, explicit):
     scripts = config["methods"]["scripts"]
     found = []
     for method in methods:
+        family = method_family(config, method)
         path = candidates_file(config, method, stage)
-        script = scripts[method] if stage == "raw" else scripts["clean"]
+        script = scripts[family] if stage == "raw" else scripts["clean"]
         if not path.exists():
-            if method in optional and not explicit:
+            if family in optional and not explicit:
                 logger.info("%s: no output yet (%s is missing); skipped. Run %s first to include it.",
                             method, path, script)
                 continue
@@ -109,10 +141,3 @@ def methods_with_input(config, methods, stage, logger, explicit):
     if not found:
         raise SystemExit(f"No method has a candidate list ({stage}); nothing to do.")
     return found
-
-
-def model_location(name):
-    """A model folder inside the repository (for example models/scibert_scivocab_uncased)
-    when it exists, otherwise the name as given (a Hugging Face Hub name)."""
-    local = repo_path(name)
-    return str(local) if local.is_dir() else name

@@ -17,6 +17,9 @@ The log shows how many phrases each method loses, with examples.
 The rules use only corpus counts from stage 03, so the result for one method
 does not depend on any other method.
 
+The random comparison lists of E1 (E1_random_01 ...) are cleaned here too; with the
+default methods, or with --methods E1_random, all of them are included.
+
 Input:  data/interim/candidates_raw_<method>_<run>.parquet  phrase, score
         data/interim/token_forms_<run>.parquet, abbreviations_<run>.parquet
 Output: data/processed/candidates_clean_<method>_<run>.parquet  phrase, score, n_variants
@@ -83,7 +86,8 @@ def log_dropped(method, raw, dropped, config, logger):
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--methods", nargs="+", help="Methods to clean (default: methods.default in config).")
+    parser.add_argument("--methods", nargs="+", help="Methods to clean (default: methods.default in config; "
+                        "E1_random stands for all its random lists).")
     parser.add_argument("--force", action="store_true", help="Run even if the outputs already exist.")
     parser.add_argument("--config", default=DEFAULT_CONFIG_PATH, help="Path to config.yaml.")
     return parser.parse_args()
@@ -94,7 +98,7 @@ def main():
     config = load_config(args.config)
     logger = setup_logging(STAGE, repo_path(config["paths"]["logs"]))
     start_time = time.time()
-    methods = selected_methods(args.methods, config)
+    methods = selected_methods(args.methods, config, random_lists=True)
     methods = methods_with_input(config, methods, "raw", logger, explicit=bool(args.methods))
     logger.info("Starting %s for methods %s", STAGE, methods)
     logger.info("Settings: %s", config["cleanup"])

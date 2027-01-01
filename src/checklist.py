@@ -11,7 +11,7 @@ a phrase and a method's candidate are the same thing when their match keys are e
 
 import hashlib
 import json
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -168,6 +168,45 @@ def documents_with(phrases, documents, resources, keep_ids=False):
             else:
                 found[phrase] += 1
     return found
+
+
+def documents_and_contexts(phrases, documents, resources, n_words):
+    """Like documents_with(keep_ids=True), and also the words around each phrase's first
+    mention in every document.
+
+    documents: iterable of (text, abstract_start). Returns ({phrase: set of document
+    positions}, {phrase: Counter of (n_words words before, n_words words after)}). The
+    words are the normalised words of the text (lower case, as used for matching); near
+    the start or end of a text there are fewer.
+    """
+    index, max_tokens = build_phrase_index(phrases)
+    found, contexts = defaultdict(set), defaultdict(Counter)
+    for position, (text, abstract_start) in enumerate(documents):
+        first = {}
+        for phrase, start_char, end_char, _ in find_mentions(text, index, max_tokens, resources, abstract_start):
+            if phrase not in first or start_char < first[phrase][0]:
+                first[phrase] = (start_char, end_char)
+        if not first:
+            continue
+        copy = normalised_copy(text, resources, break_at=abstract_start)
+        words = [token[0] for token in copy]
+        starts = [token[2] for token in copy]
+        for phrase, (start_char, end_char) in first.items():
+            found[phrase].add(position)
+            before, after = bisect_left(starts, start_char), bisect_left(starts, end_char)
+            contexts[phrase][(" ".join(words[max(before - n_words, 0):before]),
+                              " ".join(words[after:after + n_words]))] += 1
+    return found, contexts
+
+
+def boilerplate_share(contexts):
+    """The largest share of documents whose first mention has exactly the same words
+    around it, and those words. contexts: Counter of (before, after)."""
+    total = sum(contexts.values())
+    if not total:
+        return 0.0, ("", "")
+    words, count = contexts.most_common(1)[0]
+    return count / total, words
 
 
 def common_single_word(phrase, max_zipf):
