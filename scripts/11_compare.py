@@ -11,7 +11,7 @@ Output: outputs/tables/compare_<run>/list_sizes_<methods>.csv
         outputs/tables/compare_<run>/unique_k<k>_<methods>.csv   method, phrase, rank, score
 
 Usage:
-    python scripts/11_compare.py [--methods B1 B2 ...] [--force] [--config path/to/config.yaml]
+    python scripts/11_compare.py [--methods B2 B3 ...] [--force] [--config path/to/config.yaml]
 """
 
 import argparse
@@ -23,8 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pandas as pd
 
-from src.config import (DEFAULT_CONFIG_PATH, candidates_file, load_config, repo_path, run_label,
-                        selected_methods)
+from src.config import (DEFAULT_CONFIG_PATH, candidates_file, load_config, methods_with_input, repo_path,
+                        run_label, selected_methods)
 from src.io import read_parquet
 from src.logging_setup import setup_logging
 from src.text import rank_phrases
@@ -58,6 +58,7 @@ def main():
     logger = setup_logging(STAGE, repo_path(config["paths"]["logs"]))
     start_time = time.time()
     methods = selected_methods(args.methods, config)
+    methods = methods_with_input(config, methods, "clean", logger, explicit=bool(args.methods))
     list_sizes = config["compare"]["list_sizes"]
     logger.info("Starting %s for methods %s", STAGE, methods)
     logger.info("Settings: list_sizes=%s", list_sizes)

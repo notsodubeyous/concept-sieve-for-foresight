@@ -8,7 +8,7 @@ later without changing any other stage:
     python scripts/08_cleanup.py --methods E1
     python scripts/09_mentions.py --methods E1
     python scripts/10_frequency.py --methods E1
-    python scripts/11_compare.py --methods B1 B2 B3 E1
+    python scripts/11_compare.py --methods B2 B3 E1
 
 Remember to add E1 to methods.default in config.yaml once it works.
 

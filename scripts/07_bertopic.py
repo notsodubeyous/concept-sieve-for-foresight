@@ -20,7 +20,7 @@
    empty list and a warning is logged.
 
 All other settings are the same for B2 and B3. Topic words are word n-grams
-(bertopic.vectorizer.ngram_range, 1-4 words, the same limit as RAKE) built only from runs of words with no
+(bertopic.vectorizer.ngram_range, 1-4 words) built only from runs of words with no
 stopword and no punctuation inside (src/text.py word_run_ngrams), not BERTopic's
 default word counter, so every topic word appears word for word in the text.
 BERTopic sees each document as a token stream with a boundary marker at

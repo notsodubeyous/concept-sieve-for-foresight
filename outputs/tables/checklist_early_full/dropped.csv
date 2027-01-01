@@ -1,0 +1,99 @@
+phrase,early_abstracts,late_abstracts,growth,reason
+electronic circular,2,935,325.33,part of: minor planet electronic circular
+minor planet electronic,2,935,325.33,part of: minor planet electronic circular
+planet electronic,2,935,325.33,part of: minor planet electronic circular
+planet electronic circular,2,935,325.33,part of: minor planet electronic circular
+perseverance,2,613,213.29,common English word
+CNN,5,550,76.55,common English word
+ground integrated,3,493,114.36,part of: ground integrated network
+space air,1,480,334.02,part of: space air ground
+space air ground,1,466,324.28,part of: space air ground integrated
+ground integrated network,1,429,298.53,part of: air ground integrated network
+air ground integrated,1,390,271.39,part of: air ground integrated network
+jezero,4,384,66.80,part of: jezero crater
+chang e 5,5,284,39.53,phrase filter
+markov decision,5,255,35.49,part of: markov decision process
+cybersecurity,5,207,28.81,common English word
+pandemic,2,190,66.11,common English word
+critic,1,170,118.30,common English word
+double asteroid redirection,5,163,22.69,part of: double asteroid redirection test
+asteroid redirection test,5,161,22.41,part of: double asteroid redirection test
+orbit satellite network,4,161,28.01,part of: earth orbit satellite network
+redirection test,5,161,22.41,part of: double asteroid redirection test
+12u,5,151,21.02,phrase filter
+3i,3,150,34.79,phrase filter
+e 4,3,146,33.87,phrase filter
+ariel,5,134,18.65,common English word
+b2a,2,128,44.54,phrase filter
+aerosp,3,124,28.76,part of: aerosp med hum perform
+ionospheric connection,4,124,21.57,part of: ionospheric connection explorer
+aerosp med,3,123,28.53,part of: aerosp med hum perform
+aerosp med hum,2,123,42.80,part of: aerosp med hum perform
+hum perform,2,123,42.80,part of: aerosp med hum perform
+med hum,2,123,42.80,part of: aerosp med hum perform
+med hum perform,2,123,42.80,part of: aerosp med hum perform
+raspberry,2,119,41.41,common English word
+tonga,1,117,81.42,common English word
+B2B,3,113,26.21,phrase filter
+integer nonlinear,2,112,38.97,part of: mixed integer nonlinear
+connection explorer,3,111,25.75,part of: ionospheric connection explorer
+equity,4,110,19.14,common English word
+latency communication,1,107,74.46,part of: low latency communication
+accuracy service,4,105,18.27,part of: high accuracy service
+dragonfly,3,105,24.36,common English word
+mixed integer nonlinear,2,101,35.14,part of: mixed integer nonlinear programming
+lucy,2,99,34.45,common English word
+GitHub,3,96,22.27,common English word
+multi agent reinforcement,3,91,21.11,part of: multi agent reinforcement learning
+integer nonlinear programming,2,89,30.97,part of: mixed integer nonlinear programming
+musk,5,88,12.25,common English word
+smile,3,88,20.41,common English word
+multiscale spacecraft,1,85,59.15,part of: magnetospheric multiscale spacecraft
+agent reinforcement,3,83,19.25,part of: multi agent reinforcement learning
+china space,3,83,19.25,part of: china space station
+1i,4,80,13.92,phrase filter
+agent reinforcement learning,3,80,18.56,part of: multi agent reinforcement learning
+franklin,4,79,13.74,common English word
+scale low,3,79,18.32,part of: large scale low
+average root,3,78,18.09,part of: average root mean square
+average root mean,3,78,18.09,part of: average root mean square
+galileo high,2,78,27.14,part of: galileo high accuracy service
+galileo high accuracy,1,78,54.28,part of: galileo high accuracy service
+supervised machine,1,78,54.28,part of: supervised machine learning
+seismo electromagnetic,2,74,25.75,part of: china seismo electromagnetic satellite
+seismo electromagnetic satellite,2,74,25.75,part of: china seismo electromagnetic satellite
+china seismo,2,73,25.40,part of: china seismo electromagnetic satellite
+non convex optimization,4,72,12.53,part of: non convex optimization problem
+chandrayaan 2,4,71,12.35,phrase filter
+china seismo electromagnetic,2,71,24.70,part of: china seismo electromagnetic satellite
+zed,1,71,49.41,common English word
+h2020,3,70,16.24,phrase filter
+zwicky,3,69,16.01,part of: zwicky transient facility
+machine type,1,67,46.62,part of: machine type communication
+zwicky transient,2,67,23.31,part of: zwicky transient facility
+jason 3,2,66,22.96,phrase filter
+transient facility,5,66,9.19,part of: zwicky transient facility
+ASO,4,65,11.31,part of: ASO s
+sun solar wind,3,65,15.08,part of: near sun solar wind
+GaN,4,64,11.13,common English word
+oxia,2,64,22.27,part of: oxia planum
+process regression,2,64,22.27,part of: gaussian process regression
+unsupervised machine,1,63,43.84,part of: unsupervised machine learning
+defined network,2,62,21.57,part of: software defined network
+content index,3,61,14.15,part of: total electron content index
+electron content index,1,61,42.45,part of: total electron content index
+type communication,1,61,42.45,part of: machine type communication
+BeiDou global navigation,3,60,13.92,part of: BeiDou global navigation satellite
+region patch,4,60,10.44,part of: active region patch
+x9 3,1,60,41.75,phrase filter
+absolute percentage,3,58,13.45,part of: mean absolute percentage error
+absolute percentage error,3,58,13.45,part of: mean absolute percentage error
+DR2,4,56,9.74,phrase filter
+VLBI global,3,55,12.76,part of: VLBI global observing system
+SC25,1,54,37.58,phrase filter
+VLBI global observing,1,54,37.58,part of: VLBI global observing system
+glen,3,54,12.53,common English word
+insight landing,1,53,36.88,part of: insight landing site
+SAMA,5,52,7.24,common English word
+mean absolute percentage,3,52,12.06,part of: mean absolute percentage error
+seq,4,51,8.87,common English word

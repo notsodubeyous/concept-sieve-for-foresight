@@ -15,7 +15,7 @@ Output: data/processed/mentions_<method>_<run>.parquet
         (this should be close to zero; the log shows the count and examples)
 
 Usage:
-    python scripts/09_mentions.py [--methods B1 B2 ...] [--force] [--config path/to/config.yaml]
+    python scripts/09_mentions.py [--methods B2 B3 ...] [--force] [--config path/to/config.yaml]
 """
 
 import argparse
@@ -28,8 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pyarrow as pa
 
-from src.config import (DEFAULT_CONFIG_PATH, candidates_file, data_file, load_config, repo_path,
-                        selected_methods)
+from src.config import (DEFAULT_CONFIG_PATH, candidates_file, data_file, load_config, methods_with_input,
+                        repo_path, selected_methods)
 from src.io import ParquetChunkWriter, iter_parquet_batches, read_parquet, read_parquet_for_docs, write_parquet
 from src.logging_setup import setup_logging
 from src.matching import build_phrase_index, find_mentions, section_of, sentence_index_of
@@ -88,6 +88,7 @@ def main():
     logger = setup_logging(STAGE, repo_path(config["paths"]["logs"]))
     start_time = time.time()
     methods = selected_methods(args.methods, config)
+    methods = methods_with_input(config, methods, "clean", logger, explicit=bool(args.methods))
     logger.info("Starting %s for methods %s", STAGE, methods)
     logger.info("Settings: %s", config["mentions"])
 

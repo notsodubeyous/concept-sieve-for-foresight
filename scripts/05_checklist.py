@@ -6,22 +6,27 @@ favours no method. Run it before the methods, and settle its settings
 (checklist in config.yaml) before looking at any method's result.
 
 Steps
-1. Find every phrase of min_words to max_words words, with no stopword or punctuation
-   inside, that is common in the late window.
+1. Find every noun phrase of min_words to max_words words that is common in the late
+   window: adjacent adjectives and nouns ending in a noun (spaCy tags, see
+   checklist.noun_phrase_tags), adapted from Justeson and Katz (1995) without their
+   pattern for prepositions, with no stopword or punctuation inside. Each late paper is
+   tagged once with nlp.spacy_model (recased titles, as in stage 03); the tags are saved
+   and reused while the tagged texts and the spaCy model stay the same.
 2. Count the early abstracts that mention it. Keep it when that number is in
    early_abstracts. Phrases with no early mention are left out, because no method could
    have found them.
 3. Keep it when enough late abstracts mention it and its share of all abstracts grew.
 4. Drop phrases that fail the shared phrase filter (cleanup.phrase_filter), single words
-   that are common in everyday English (single_word_max_zipf, wordfreq package), phrases
-   of general academic wording (general_words.txt, edge_words.txt, end_only_edge_words)
-   and pieces of longer checklist phrases. A single word can be such a piece.
+   that are common in everyday English (single_word_max_zipf, wordfreq package) and
+   pieces of longer checklist phrases. A single word can be such a piece.
 
 Both windows are normalised with the early window's word counts, the same ones stage 08
 uses for the methods.
 
 Input:  data/interim/works_<early run>.parquet, works_<late run>.parquet
         data/interim/token_forms_<early run>.parquet, abbreviations_<early run>.parquet
+Saved:  data/interim/checklist_tags_<late run>.parquet (+ .json): one spaCy tag per word of
+            each late paper, reused while valid (--force-tags tags again)
 Output: data/processed/checklist_<early run>.parquet
             phrase, early_abstracts, late_abstracts, growth
         outputs/tables/checklist_<early run>/checklist.csv   the same table
@@ -30,7 +35,7 @@ Output: data/processed/checklist_<early run>.parquet
         outputs/tables/checklist_<early run>/sizes.csv       checklist size for other late cut-offs
 
 Usage:
-    python scripts/05_checklist.py [--force] [--config path/to/config.yaml]
+    python scripts/05_checklist.py [--force] [--force-tags] [--config path/to/config.yaml]
 """
 
 import argparse
@@ -42,9 +47,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pandas as pd
 
-from src.checklist import (common_single_word, document_phrases, documents_with, find_fragments, frequent_phrases,
-                           general_wording)
-from src.config import DEFAULT_CONFIG_PATH, data_file, load_config, read_list_file, repo_path, run_label
+from src.checklist import (common_single_word, documents_with, find_fragments, frequent_phrases, load_or_build_tags,
+                           noun_phrases)
+from src.config import DEFAULT_CONFIG_PATH, data_file, load_config, repo_path, run_label
 from src.io import iter_parquet_batches, write_parquet
 from src.logging_setup import setup_logging
 from src.normalise import keep_phrase, load_resources
@@ -63,19 +68,37 @@ def reader(path, batch_size):
     return read
 
 
-def drop_reasons(table, late_documents, settings, phrase_filter, general_words, edge_words):
+def tagged_reader(works_path, tags_path, batch_size):
+    """A function that gives a new iterator of (text, abstract_start, tags) over a works
+    file and its saved word tags (same papers in the same order)."""
+    def read():
+        works_batches = iter_parquet_batches(works_path, batch_size, columns=["doc_id", "text", "abstract_start"])
+        tag_batches = iter_parquet_batches(tags_path, batch_size, columns=["doc_id", "tags"])
+        for works, tags in zip(works_batches, tag_batches):
+            if works["doc_id"].tolist() != tags["doc_id"].tolist():
+                raise ValueError(f"Saved tags in {tags_path} are not in the order of {works_path}; rerun with --force-tags")
+            for text, abstract_start, tag_string in zip(works["text"], works["abstract_start"], tags["tags"]):
+                yield text, int(abstract_start), tag_string.split(" ") if tag_string else []
+    return read
+
+
+def load_tagger(nlp_settings, settings):
+    """The spaCy model of stage 03 with only the parts needed for tagging."""
+    import spacy
+
+    name = nlp_settings["spacy_model"]
+    keep = set(settings["tagger_components"])
+    return spacy.load(name, exclude=[part for part in spacy.info(name)["pipeline"] if part not in keep])
+
+
+def drop_reasons(table, late_documents, settings, phrase_filter):
     """Why each phrase of the table is dropped in step 4 (None = kept), as a list."""
-    end_only_words = {word.lower() for word in settings["end_only_edge_words"]}
     reasons = {}
     for phrase in table["phrase"]:
         if not keep_phrase(phrase, phrase, phrase_filter):
             reasons[phrase] = "phrase filter"
         elif common_single_word(phrase, settings["single_word_max_zipf"]):
             reasons[phrase] = "common English word"
-        else:
-            reason = general_wording(phrase, general_words, edge_words, end_only_words)
-            if reason:
-                reasons[phrase] = reason
     left = {phrase: late_documents[phrase] for phrase in table["phrase"] if phrase not in reasons}
     for fragment, longer in find_fragments(left, settings["fragment_min_share"]).items():
         reasons[fragment] = f"part of: {longer}"
@@ -85,6 +108,8 @@ def drop_reasons(table, late_documents, settings, phrase_filter, general_words, 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--force", action="store_true", help="Run even if the output already exists.")
+    parser.add_argument("--force-tags", action="store_true",
+                        help="Tag the late papers again even if the saved tags are still valid.")
     parser.add_argument("--config", default=DEFAULT_CONFIG_PATH, help="Path to config.yaml.")
     return parser.parse_args()
 
@@ -104,8 +129,6 @@ def main():
     settings = early["checklist"]
     logger.info("Settings: %s", settings)
     stopwords = load_stopwords(settings["stopwords"])
-    general_words = {word.lower() for word in read_list_file(repo_path(settings["general_words_file"]))}
-    edge_words = {word.lower() for word in read_list_file(repo_path(settings["edge_words_file"]))}
     resources = load_resources(early)
 
     works = {name: data_file(config, "interim", "works") for name, config in (("early", early), ("late", late))}
@@ -113,12 +136,19 @@ def main():
     totals = {name: sum(1 for _ in read[name]()) for name in read}
     logger.info("Rows in: %d early abstracts, %d late abstracts", totals["early"], totals["late"])
 
-    def phrases_of(text, abstract_start):
-        return document_phrases(text, abstract_start, resources, stopwords, settings["min_words"],
-                                settings["max_words"])
+    nlp_settings = late["nlp"]
+    tags_path = data_file(late, "interim", "checklist_tags")
+    load_or_build_tags(lambda: iter_parquet_batches(works["late"], nlp_settings["docs_per_chunk"],
+                                                    columns=["doc_id", "text", "title_recased"]),
+                       tags_path, load_tagger(nlp_settings, settings), nlp_settings["spacy_model"],
+                       nlp_settings["batch_size"], args.force_tags, logger)
+
+    def phrases_of(text, abstract_start, tags):
+        return noun_phrases(text, abstract_start, tags, resources, stopwords, settings)
 
     cutoffs = sorted({settings["late_min_abstracts"], *settings["late_min_options"]})
-    common = set(frequent_phrases(read["late"], cutoffs[0], phrases_of).values())
+    read_tagged = tagged_reader(works["late"], tags_path, nlp_settings["docs_per_chunk"])
+    common = set(frequent_phrases(read_tagged, cutoffs[0], phrases_of).values())
     logger.info("Step 1: %d phrases in at least %d late abstracts", len(common), cutoffs[0])
 
     early_counts = documents_with(common, read["early"](), resources)
@@ -138,8 +168,7 @@ def main():
     sizes = []
     for cutoff in cutoffs:
         passed = table[table["late_abstracts"] >= cutoff].reset_index(drop=True)
-        passed["reason"] = drop_reasons(passed, late_documents, settings, early["cleanup"]["phrase_filter"],
-                                        general_words, edge_words)
+        passed["reason"] = drop_reasons(passed, late_documents, settings, early["cleanup"]["phrase_filter"])
         kept = passed["reason"].isna()
         sizes.append({"late_min_abstracts": cutoff, "passed_counts": len(passed), "checklist": int(kept.sum())})
         if cutoff == settings["late_min_abstracts"]:

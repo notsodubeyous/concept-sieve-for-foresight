@@ -64,7 +64,7 @@ def data_file(config, folder, name, extension="parquet"):
 
 
 def candidates_file(config, method, stage="raw"):
-    """Path of a method's candidate list. stage is 'raw' (stages 04-07) or 'clean' (stage 08)."""
+    """Path of a method's candidate list. stage is 'raw' (stages 06-07) or 'clean' (stage 08)."""
     folder = "interim" if stage == "raw" else "processed"
     return data_file(config, folder, f"candidates_{stage}_{method}")
 
@@ -78,6 +78,37 @@ def selected_methods(methods_argument, config):
         if method not in known:
             raise ValueError(f"Unknown method {method!r}. Known methods: {known}")
     return list(methods_argument)
+
+
+def methods_with_input(config, methods, stage, logger, explicit):
+    """The methods whose candidate list (stage 'raw' or 'clean') exists.
+
+    With the default methods (explicit False), only the methods in methods.optional (E1,
+    not written yet) may be missing: they are skipped with a log message. Any other
+    missing list stops the stage with an error that names the file and the script to run.
+    With methods given on the command line (explicit True), each of them must exist.
+    An existing but empty list is allowed and gives a warning.
+    """
+    import pyarrow.parquet as pq
+
+    optional = set(config["methods"]["optional"])
+    scripts = config["methods"]["scripts"]
+    found = []
+    for method in methods:
+        path = candidates_file(config, method, stage)
+        script = scripts[method] if stage == "raw" else scripts["clean"]
+        if not path.exists():
+            if method in optional and not explicit:
+                logger.info("%s: no output yet (%s is missing); skipped. Run %s first to include it.",
+                            method, path, script)
+                continue
+            raise SystemExit(f"{method}: {path} is missing. Run first: python {script}")
+        if pq.ParquetFile(path).metadata.num_rows == 0:
+            logger.warning("%s: the candidate list is empty: %s", method, path)
+        found.append(method)
+    if not found:
+        raise SystemExit(f"No method has a candidate list ({stage}); nothing to do.")
+    return found
 
 
 def model_location(name):

@@ -16,7 +16,7 @@ Output: data/processed/frequency_<method>_<run>.parquet
         outputs/tables/frequency_bands_<run>.csv   number of phrases per band and method
 
 Usage:
-    python scripts/10_frequency.py [--methods B1 B2 ...] [--force] [--config path/to/config.yaml]
+    python scripts/10_frequency.py [--methods B2 B3 ...] [--force] [--config path/to/config.yaml]
 """
 
 import argparse
@@ -30,8 +30,8 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
-from src.config import (DEFAULT_CONFIG_PATH, candidates_file, data_file, load_config, repo_path,
-                        run_label, selected_methods)
+from src.config import (DEFAULT_CONFIG_PATH, candidates_file, data_file, load_config, methods_with_input,
+                        repo_path, run_label, selected_methods)
 from src.io import iter_parquet_batches, read_parquet, write_parquet
 from src.logging_setup import setup_logging
 from src.text import period_labels
@@ -82,6 +82,7 @@ def main():
     logger = setup_logging(STAGE, repo_path(config["paths"]["logs"]))
     start_time = time.time()
     methods = selected_methods(args.methods, config)
+    methods = methods_with_input(config, methods, "clean", logger, explicit=bool(args.methods))
     bands = config["frequency"]["bands"]
     logger.info("Starting %s for methods %s", STAGE, methods)
     logger.info("Settings: bands=%s", bands)

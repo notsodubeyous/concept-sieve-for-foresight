@@ -23,7 +23,7 @@ Output: data/processed/candidates_clean_<method>_<run>.parquet  phrase, score, n
         data/interim/variants_<method>_<run>.parquet            raw_phrase, phrase
 
 Usage:
-    python scripts/08_cleanup.py [--methods B1 B2 ...] [--force] [--config path/to/config.yaml]
+    python scripts/08_cleanup.py [--methods B2 B3 ...] [--force] [--config path/to/config.yaml]
 """
 
 import argparse
@@ -35,8 +35,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pandas as pd
 
-from src.config import (DEFAULT_CONFIG_PATH, candidates_file, data_file, load_config, repo_path,
-                        selected_methods)
+from src.config import (DEFAULT_CONFIG_PATH, candidates_file, data_file, load_config, methods_with_input,
+                        repo_path, selected_methods)
 from src.io import read_parquet, write_parquet
 from src.logging_setup import setup_logging
 from src.normalise import clean_phrase, keep_phrase, load_resources, match_key
@@ -95,6 +95,7 @@ def main():
     logger = setup_logging(STAGE, repo_path(config["paths"]["logs"]))
     start_time = time.time()
     methods = selected_methods(args.methods, config)
+    methods = methods_with_input(config, methods, "raw", logger, explicit=bool(args.methods))
     logger.info("Starting %s for methods %s", STAGE, methods)
     logger.info("Settings: %s", config["cleanup"])
 
